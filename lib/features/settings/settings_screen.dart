@@ -5,6 +5,20 @@ import 'package:go_router/go_router.dart';
 import 'package:sudoku/core/services/sound_service.dart';
 import 'package:sudoku/core/theme/app_colors.dart';
 import 'package:sudoku/data/datasources/settings_store.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+final _privacyPolicyUri = Uri.parse('https://mahdi-haji.dev/sudoku-privacy.html');
+
+Future<void> _openPrivacyPolicy(BuildContext context) async {
+  SoundService().playTap();
+  final opened =
+      await launchUrl(_privacyPolicyUri, mode: LaunchMode.externalApplication);
+  if (!opened && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Could not open the privacy policy.')),
+    );
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Sound
@@ -173,7 +187,7 @@ class SettingsScreen extends ConsumerWidget {
           _SettingsTile(
             icon: Icons.info_outline_rounded,
             label: 'Version',
-            subtitle: '1.0.0',
+            subtitle: '1.0.2',
           )
               .animate(delay: 330.ms)
               .fadeIn(duration: 300.ms)
@@ -184,6 +198,15 @@ class SettingsScreen extends ConsumerWidget {
             subtitle: 'A neon-styled puzzle game',
           )
               .animate(delay: 380.ms)
+              .fadeIn(duration: 300.ms)
+              .slideY(begin: 0.15, end: 0, duration: 300.ms, curve: Curves.easeOut),
+          _SettingsTile(
+            icon: Icons.privacy_tip_outlined,
+            label: 'Privacy Policy',
+            subtitle: 'How ads and your data are handled',
+            onTap: () => _openPrivacyPolicy(context),
+          )
+              .animate(delay: 430.ms)
               .fadeIn(duration: 300.ms)
               .slideY(begin: 0.15, end: 0, duration: 300.ms, curve: Curves.easeOut),
         ],
@@ -405,18 +428,20 @@ class _SettingsTile extends StatelessWidget {
   final String label;
   final String subtitle;
   final Widget? trailing;
+  final VoidCallback? onTap;
 
   const _SettingsTile({
     required this.icon,
     required this.label,
     required this.subtitle,
     this.trailing,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    return Container(
+    final tile = Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
@@ -459,9 +484,19 @@ class _SettingsTile extends StatelessWidget {
               ],
             ),
           ),
-          if (trailing case final Widget t) t,
+          if (trailing case final Widget t)
+            t
+          else if (onTap != null)
+            Icon(Icons.open_in_new_rounded,
+                color: colors.textDisabled, size: 18),
         ],
       ),
+    );
+    if (onTap == null) return tile;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: tile,
     );
   }
 }
