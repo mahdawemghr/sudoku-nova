@@ -87,7 +87,12 @@ class ThemePreviewTile extends StatelessWidget {
               width: selected ? 2 : 1,
             ),
             boxShadow: selected
-                ? [BoxShadow(color: accent.withValues(alpha: 0.35), blurRadius: 16)]
+                ? [
+                    BoxShadow(
+                      color: accent.withValues(alpha: 0.35),
+                      blurRadius: 16,
+                    ),
+                  ]
                 : null,
           ),
           child: Column(
@@ -117,7 +122,11 @@ class ThemePreviewTile extends StatelessWidget {
                           ),
                         ),
                         if (selected)
-                          Icon(Icons.check_circle_rounded, color: accent, size: 18),
+                          Icon(
+                            Icons.check_circle_rounded,
+                            color: accent,
+                            size: 18,
+                          ),
                       ],
                     ),
                     const SizedBox(height: 2),
@@ -196,7 +205,11 @@ class ThemeScene extends StatelessWidget {
                 color: Colors.black.withValues(alpha: 0.55),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.lock_rounded, color: Colors.white, size: 20),
+              child: const Icon(
+                Icons.lock_rounded,
+                color: Colors.white,
+                size: 20,
+              ),
             ),
           ),
         ],
@@ -227,7 +240,10 @@ class _MiniBoard extends StatelessWidget {
         borderRadius: BorderRadius.circular(6),
         border: Border.all(color: palette.primary, width: 1.5),
         boxShadow: [
-          BoxShadow(color: palette.primary.withValues(alpha: 0.55), blurRadius: 14),
+          BoxShadow(
+            color: palette.primary.withValues(alpha: 0.55),
+            blurRadius: 14,
+          ),
         ],
       ),
       child: GridView.count(
@@ -244,8 +260,8 @@ class _MiniBoard extends StatelessWidget {
                 color: i == selected
                     ? palette.primary.withValues(alpha: 0.35)
                     : (values[i].isNotEmpty && !entries.contains(i)
-                        ? palette.surfaceVariant
-                        : palette.surface),
+                          ? palette.surfaceVariant
+                          : palette.surface),
                 borderRadius: BorderRadius.circular(2),
               ),
               child: Text(
@@ -253,7 +269,9 @@ class _MiniBoard extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
-                  color: entries.contains(i) ? palette.secondary : palette.primary,
+                  color: entries.contains(i)
+                      ? palette.secondary
+                      : palette.primary,
                 ),
               ),
             ),

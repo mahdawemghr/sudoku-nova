@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -333,94 +334,165 @@ class _GameView extends StatelessWidget {
     required this.onDismissHint,
   });
 
+  // Rough heights of everything stacked with the board in portrait, used to
+  // size the board so the whole screen always fits (no overflow on short or
+  // wide windows).
+  static const double _hudHeight = 62;
+  static const double _deckHeight = 168;
+  static const double _hintHeight = 96;
+  static const double _gaps = 26;
+  static const double _minBoard = 240;
+
+  Widget _board(BuildContext context, double size) {
+    final colors = context.appColors;
+    return SizedBox(
+          width: size,
+          height: size,
+          // Solid backing: highlighted cells are translucent, and the animated
+          // backdrop must never show through the numbers. The soft glow makes
+          // the board float above the theme's scenery.
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.background,
+              boxShadow: [
+                BoxShadow(
+                  color: colors.primaryNeon.withValues(alpha: 0.18),
+                  blurRadius: 28,
+                ),
+              ],
+            ),
+            child: Stack(
+              children: [
+                const SudokuBoard(),
+                if (shimmer)
+                  Positioned.fill(
+                    child: BoardShimmer(color: colors.secondaryNeon),
+                  ),
+              ],
+            ),
+          ),
+        )
+        .animate(delay: 80.ms)
+        .fadeIn(duration: 350.ms, curve: Curves.easeOut)
+        .scale(
+          begin: const Offset(0.94, 0.94),
+          end: const Offset(1, 1),
+          duration: 350.ms,
+          curve: Curves.easeOut,
+        );
+  }
+
+  Widget _hud() => const GameHud()
+      .animate()
+      .fadeIn(duration: 300.ms, curve: Curves.easeOut)
+      .slideY(begin: -0.15, end: 0, duration: 300.ms, curve: Curves.easeOut);
+
+  Widget _hintBanner() => AnimatedSize(
+    duration: const Duration(milliseconds: 220),
+    curve: Curves.easeOut,
+    alignment: Alignment.topCenter,
+    child: hint == null
+        ? const SizedBox(width: double.infinity)
+        : Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+            child: HintBanner(
+              key: ValueKey(hint),
+              explanation: hint!,
+              onDismiss: onDismissHint,
+            ),
+          ),
+  );
+
+  /// Undo/erase/hint/notes and the number pad on one frosted panel — the
+  /// "control deck".
+  Widget _deck(BuildContext context) {
+    final colors = context.appColors;
+    return Container(
+          margin: const EdgeInsets.symmetric(horizontal: 10),
+          padding: const EdgeInsets.fromLTRB(4, 12, 4, 14),
+          decoration: BoxDecoration(
+            color: colors.surface.withValues(alpha: 0.55),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: colors.border.withValues(alpha: 0.8)),
+          ),
+          child: const Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [ActionButtons(), SizedBox(height: 14), NumberPad()],
+          ),
+        )
+        .animate(delay: 160.ms)
+        .fadeIn(duration: 300.ms)
+        .slideY(begin: 0.15, end: 0, duration: 300.ms, curve: Curves.easeOut);
+  }
+
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      child: Column(
-        children: [
-          const GameHud()
-              .animate()
-              .fadeIn(duration: 300.ms, curve: Curves.easeOut)
-              .slideY(
-                begin: -0.15,
-                end: 0,
-                duration: 300.ms,
-                curve: Curves.easeOut,
-              ),
-          const SizedBox(height: 6),
-          AnimatedSize(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOut,
-            alignment: Alignment.topCenter,
-            child: hint == null
-                ? const SizedBox(width: double.infinity)
-                : Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-                    child: HintBanner(
-                      key: ValueKey(hint),
-                      explanation: hint!,
-                      onDismiss: onDismissHint,
-                    ),
-                  ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8.0),
-            // Solid backing: highlighted cells are translucent, and the
-            // animated backdrop must never show through the numbers. The
-            // soft glow makes the board float above the theme's scenery.
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: context.appColors.background,
-                boxShadow: [
-                  BoxShadow(
-                    color: context.appColors.primaryNeon.withValues(alpha: 0.18),
-                    blurRadius: 28,
-                  ),
-                ],
-              ),
-              child: Stack(
+      child: LayoutBuilder(
+        builder: (context, c) {
+          // Landscape desktop/tablet: board on the left, controls beside it.
+          final wide = c.maxWidth >= 720 && c.maxWidth > c.maxHeight * 1.15;
+          if (wide) {
+            final boardSize = math.min(c.maxHeight - 24, c.maxWidth - 420);
+            return Center(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  const SudokuBoard(),
-                  if (shimmer)
-                    Positioned.fill(
-                      child: BoardShimmer(
-                        color: context.appColors.secondaryNeon,
-                      ),
+                  _board(context, boardSize),
+                  const SizedBox(width: 28),
+                  SizedBox(
+                    width: 380,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _hud(),
+                        const SizedBox(height: 8),
+                        _hintBanner(),
+                        const SizedBox(height: 8),
+                        _deck(context),
+                      ],
                     ),
+                  ),
                 ],
               ),
-            )
-                .animate(delay: 80.ms)
-                .fadeIn(duration: 350.ms, curve: Curves.easeOut)
-                .scale(
-                  begin: const Offset(0.94, 0.94),
-                  end: const Offset(1, 1),
-                  duration: 350.ms,
-                  curve: Curves.easeOut,
+            );
+          }
+
+          // Portrait: board as big as the space left after the HUD and
+          // controls allows, capped for tablets. Scrolls only on tiny
+          // screens where even the minimum board can't fit.
+          final reserved =
+              _hudHeight +
+              _deckHeight +
+              _gaps +
+              (hint == null ? 0 : _hintHeight);
+          final boardSize = math.max(
+            _minBoard,
+            math.min(math.min(c.maxWidth - 16, 560.0), c.maxHeight - reserved),
+          );
+          return SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: c.maxHeight),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 600),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _hud(),
+                      const SizedBox(height: 4),
+                      _hintBanner(),
+                      _board(context, boardSize),
+                      const SizedBox(height: 14),
+                      _deck(context),
+                      const SizedBox(height: 8),
+                    ],
+                  ),
                 ),
-          ),
-          const SizedBox(height: 14),
-          const ActionButtons()
-              .animate(delay: 160.ms)
-              .fadeIn(duration: 300.ms)
-              .slideY(
-                begin: 0.15,
-                end: 0,
-                duration: 300.ms,
-                curve: Curves.easeOut,
               ),
-          const SizedBox(height: 18),
-          const NumberPad()
-              .animate(delay: 220.ms)
-              .fadeIn(duration: 300.ms)
-              .slideY(
-                begin: 0.2,
-                end: 0,
-                duration: 300.ms,
-                curve: Curves.easeOut,
-              ),
-          const SizedBox(height: 16),
-        ],
+            ),
+          );
+        },
       ),
     );
   }

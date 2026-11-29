@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sudoku/shared/widgets/nova_page.dart';
 import 'package:sudoku/core/providers/progress_providers.dart';
 import 'package:sudoku/features/settings/widgets/board_theme_picker.dart'
     show ThemeScene;
@@ -123,28 +124,30 @@ class ResultScreen extends StatelessWidget {
         ? colors.primaryNeon
         : (won ? colors.secondaryNeon : colors.errorRed);
 
-    return Scaffold(
-      backgroundColor: colors.background,
-      body: SafeArea(
-        // Scrollable so short/landscape windows never overflow, while
-        // IntrinsicHeight + Spacer still pins the buttons to the bottom
-        // whenever there is enough room.
-        // On wide windows the side padding grows so content stays ~440px wide.
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final side = math.max(28.0, (constraints.maxWidth - 440) / 2);
-            return SingleChildScrollView(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                child: IntrinsicHeight(
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(side, 24, side, 28),
-                    child: _buildContent(context, accentColor),
+    return NovaPage(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          // Scrollable so short/landscape windows never overflow, while
+          // IntrinsicHeight + Spacer still pins the buttons to the bottom
+          // whenever there is enough room.
+          // On wide windows the side padding grows so content stays ~440px wide.
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final side = math.max(28.0, (constraints.maxWidth - 440) / 2);
+              return SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: IntrinsicHeight(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(side, 24, side, 28),
+                      child: _buildContent(context, accentColor),
+                    ),
                   ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );
@@ -420,7 +423,9 @@ class _RankUpBanner extends StatelessWidget {
           ],
         ),
         border: Border.all(color: rank.color, width: 1.5),
-        boxShadow: [BoxShadow(color: rank.color.withValues(alpha: 0.4), blurRadius: 24)],
+        boxShadow: [
+          BoxShadow(color: rank.color.withValues(alpha: 0.4), blurRadius: 24),
+        ],
       ),
       child: Row(
         children: [
@@ -526,14 +531,20 @@ class _XpCard extends StatelessWidget {
             children: [
               for (final (label, amount) in lines)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: colors.surfaceVariant,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     '$label +$amount',
-                    style: TextStyle(color: colors.textSecondary, fontSize: 11.5),
+                    style: TextStyle(
+                      color: colors.textSecondary,
+                      fontSize: 11.5,
+                    ),
                   ),
                 ),
             ],
@@ -593,29 +604,33 @@ class _NewBadges extends StatelessWidget {
           children: [
             for (final (i, b) in shown.indexed)
               SizedBox(
-                width: 78,
-                child: Column(
-                  children: [
-                    BadgeMedal(icon: b.achievement.icon, color: b.color, size: 56),
-                    const SizedBox(height: 6),
-                    Text(
-                      b.achievement.name,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      style: TextStyle(
-                        color: colors.textPrimary,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        height: 1.2,
-                      ),
+                    width: 78,
+                    child: Column(
+                      children: [
+                        BadgeMedal(
+                          icon: b.achievement.icon,
+                          color: b.color,
+                          size: 56,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          b.achievement.name,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          style: TextStyle(
+                            color: colors.textPrimary,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            height: 1.2,
+                          ),
+                        ),
+                        Text(
+                          BadgeTier.name(b.level, b.achievement.levels),
+                          style: TextStyle(color: b.color, fontSize: 10.5),
+                        ),
+                      ],
                     ),
-                    Text(
-                      BadgeTier.name(b.level, b.achievement.levels),
-                      style: TextStyle(color: b.color, fontSize: 10.5),
-                    ),
-                  ],
-                ),
-              )
+                  )
                   .animate(delay: (700 + i * 180).ms)
                   .fadeIn(duration: 200.ms)
                   .scale(
@@ -674,7 +689,10 @@ class _UnlockCard extends ConsumerWidget {
                   left: 10,
                   top: 10,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: accent,
                       borderRadius: BorderRadius.circular(20),
@@ -685,7 +703,9 @@ class _UnlockCard extends ConsumerWidget {
                         Icon(
                           Icons.lock_open_rounded,
                           size: 13,
-                          color: theme.palette(Theme.of(context).brightness).background,
+                          color: theme
+                              .palette(Theme.of(context).brightness)
+                              .background,
                         ),
                         const SizedBox(width: 4),
                         Text(
@@ -724,7 +744,10 @@ class _UnlockCard extends ConsumerWidget {
                       ),
                       Text(
                         theme.tagline,
-                        style: TextStyle(color: colors.textSecondary, fontSize: 12),
+                        style: TextStyle(
+                          color: colors.textSecondary,
+                          fontSize: 12,
+                        ),
                       ),
                     ],
                   ),
@@ -739,8 +762,9 @@ class _UnlockCard extends ConsumerWidget {
                         },
                   style: TextButton.styleFrom(
                     backgroundColor: inUse ? Colors.transparent : accent,
-                    foregroundColor:
-                        theme.palette(Theme.of(context).brightness).background,
+                    foregroundColor: theme
+                        .palette(Theme.of(context).brightness)
+                        .background,
                     disabledForegroundColor: accent,
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     shape: RoundedRectangleBorder(

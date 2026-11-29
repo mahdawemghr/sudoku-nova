@@ -12,6 +12,7 @@ import '../../features/history/history_screen.dart';
 import '../../features/menu/menu_screen.dart';
 import '../../features/result/result_screen.dart';
 import '../../features/settings/settings_screen.dart';
+import '../../features/themes/themes_screen.dart';
 
 class AppRoutes {
   AppRoutes._();
@@ -24,6 +25,7 @@ class AppRoutes {
   static const String settings = '/settings';
   static const String achievements = '/achievements';
   static const String gameDetail = '/history/game';
+  static const String themes = '/themes';
 }
 
 final GoRouter appRouter = GoRouter(
@@ -64,6 +66,10 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.achievements,
       builder: (context, state) => const AchievementsScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.themes,
+      builder: (context, state) => const ThemesScreen(),
     ),
     GoRoute(
       path: AppRoutes.settings,

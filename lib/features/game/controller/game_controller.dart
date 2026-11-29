@@ -665,7 +665,9 @@ class GameController extends StateNotifier<GameState> {
     // The board as it ended, for the History detail page.
     final puzzle = state.puzzle;
     final solution = state.solution;
-    final finalGrid = [for (final row in state.currentGrid) List<int>.from(row)];
+    final finalGrid = [
+      for (final row in state.currentGrid) List<int>.from(row),
+    ];
 
     Future<GameOutcome> outcome({
       bool isNewBest = false,

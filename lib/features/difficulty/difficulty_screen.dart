@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sudoku/shared/widgets/nova_page.dart';
 import 'package:sudoku/core/services/sound_service.dart';
 import 'package:sudoku/core/theme/app_colors.dart';
 import 'package:sudoku/data/models/difficulty.dart';
@@ -25,53 +26,58 @@ class DifficultyScreen extends StatelessWidget {
     final colors = context.appColors;
     final animate = !MediaQuery.disableAnimationsOf(context);
 
-    return Scaffold(
-      backgroundColor: colors.background,
-      appBar: AppBar(
-        backgroundColor: colors.background,
-        elevation: 0,
-        leading: IconButton(
-          tooltip: 'Back',
-          icon: Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: colors.textSecondary,
-          ),
-          onPressed: () {
-            SoundService().playTap();
-            context.go('/');
-          },
-        ),
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-          children: [
-            Text(
-              mode == GameMode.zen
-                  ? 'Zen mode:\npick a pace'
-                  : 'Choose your\nchallenge',
-              style: TextStyle(
-                color: colors.textPrimary,
-                fontSize: 34,
-                height: 1.1,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.5,
-              ),
+    return NovaPage(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          leading: IconButton(
+            tooltip: 'Back',
+            icon: Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: colors.textSecondary,
             ),
-            const SizedBox(height: 28),
-            for (final (i, d) in Difficulty.values.indexed) ...[
-              if (i > 0) const SizedBox(height: 12),
-              _entrance(
-                _DifficultyCard(
-                  difficulty: d,
-                  subtitle: _subtitles[d]!,
-                  mode: mode,
+            onPressed: () {
+              SoundService().playTap();
+              context.go('/');
+            },
+          ),
+        ),
+        body: SafeArea(
+          child: NovaContent(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+              children: [
+                Text(
+                  mode == GameMode.zen
+                      ? 'Zen mode:\npick a pace'
+                      : 'Choose your\nchallenge',
+                  style: TextStyle(
+                    color: colors.textPrimary,
+                    fontSize: 34,
+                    height: 1.1,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                  ),
                 ),
-                i,
-                animate,
-              ),
-            ],
-          ],
+                const SizedBox(height: 28),
+                for (final (i, d) in Difficulty.values.indexed) ...[
+                  if (i > 0) const SizedBox(height: 12),
+                  _entrance(
+                    _DifficultyCard(
+                      difficulty: d,
+                      subtitle: _subtitles[d]!,
+                      mode: mode,
+                    ),
+                    i,
+                    animate,
+                  ),
+                ],
+              ],
+            ),
+          ),
         ),
       ),
     );

@@ -2,9 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sudoku/shared/widgets/nova_page.dart';
 import 'package:sudoku/core/services/sound_service.dart';
 import 'package:sudoku/core/theme/app_colors.dart';
+import 'package:sudoku/core/providers/progress_providers.dart';
+import 'package:sudoku/core/theme/board_themes.dart';
 import 'package:sudoku/data/datasources/settings_store.dart';
+import 'package:sudoku/data/models/player_progress.dart';
 import 'package:sudoku/features/settings/widgets/board_theme_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -120,160 +124,167 @@ class SettingsScreen extends ConsumerWidget {
         (themeMode == ThemeMode.system &&
             MediaQuery.platformBrightnessOf(context) == Brightness.dark);
 
-    return Scaffold(
-      backgroundColor: colors.background,
-      appBar: AppBar(
-        backgroundColor: colors.background,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: colors.textSecondary,
+    return NovaPage(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          leading: IconButton(
+            icon: Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: colors.textSecondary,
+            ),
+            onPressed: () {
+              SoundService().playTap();
+              context.pop();
+            },
           ),
-          onPressed: () {
-            SoundService().playTap();
-            context.pop();
-          },
+          title: Text(
+            'Settings',
+            style: TextStyle(
+              color: colors.textPrimary,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          centerTitle: true,
         ),
-        title: Text(
-          'Settings',
-          style: TextStyle(
-            color: colors.textPrimary,
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
+        body: NovaContent(
+          child: ListView(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            children: [
+              _SectionLabel(label: 'APPEARANCE')
+                  .animate(delay: 60.ms)
+                  .fadeIn(duration: 300.ms)
+                  .slideY(
+                    begin: 0.15,
+                    end: 0,
+                    duration: 300.ms,
+                    curve: Curves.easeOut,
+                  ),
+              const SizedBox(height: 8),
+              _ThemeToggleTile(isDark: isDark, themeMode: themeMode)
+                  .animate(delay: 110.ms)
+                  .fadeIn(duration: 300.ms)
+                  .slideY(
+                    begin: 0.15,
+                    end: 0,
+                    duration: 300.ms,
+                    curve: Curves.easeOut,
+                  ),
+              const SizedBox(height: 24),
+              _SectionLabel(label: 'BOARD THEME')
+                  .animate(delay: 140.ms)
+                  .fadeIn(duration: 300.ms)
+                  .slideY(
+                    begin: 0.15,
+                    end: 0,
+                    duration: 300.ms,
+                    curve: Curves.easeOut,
+                  ),
+              const SizedBox(height: 8),
+              const _ThemesButton()
+                  .animate(delay: 160.ms)
+                  .fadeIn(duration: 300.ms)
+                  .slideY(
+                    begin: 0.15,
+                    end: 0,
+                    duration: 300.ms,
+                    curve: Curves.easeOut,
+                  ),
+              const SizedBox(height: 24),
+              _SectionLabel(label: 'AUDIO')
+                  .animate(delay: 170.ms)
+                  .fadeIn(duration: 300.ms)
+                  .slideY(
+                    begin: 0.15,
+                    end: 0,
+                    duration: 300.ms,
+                    curve: Curves.easeOut,
+                  ),
+              const SizedBox(height: 8),
+              _SettingsTile(
+                    icon: soundEnabled
+                        ? Icons.volume_up_rounded
+                        : Icons.volume_off_rounded,
+                    label: 'Sound Effects',
+                    subtitle: soundEnabled ? 'On' : 'Off',
+                    trailing: Switch(
+                      value: soundEnabled,
+                      onChanged: (_) =>
+                          ref.read(soundEnabledProvider.notifier).toggle(),
+                      activeThumbColor: colors.primaryNeon,
+                      activeTrackColor: colors.primaryNeon.withValues(
+                        alpha: 0.3,
+                      ),
+                      inactiveThumbColor: colors.textDisabled,
+                      inactiveTrackColor: colors.border,
+                    ),
+                  )
+                  .animate(delay: 220.ms)
+                  .fadeIn(duration: 300.ms)
+                  .slideY(
+                    begin: 0.15,
+                    end: 0,
+                    duration: 300.ms,
+                    curve: Curves.easeOut,
+                  ),
+              const SizedBox(height: 24),
+              _SectionLabel(label: 'ABOUT')
+                  .animate(delay: 280.ms)
+                  .fadeIn(duration: 300.ms)
+                  .slideY(
+                    begin: 0.15,
+                    end: 0,
+                    duration: 300.ms,
+                    curve: Curves.easeOut,
+                  ),
+              const SizedBox(height: 8),
+              _SettingsTile(
+                    icon: Icons.info_outline_rounded,
+                    label: 'Version',
+                    subtitle: '1.0.2',
+                  )
+                  .animate(delay: 330.ms)
+                  .fadeIn(duration: 300.ms)
+                  .slideY(
+                    begin: 0.15,
+                    end: 0,
+                    duration: 300.ms,
+                    curve: Curves.easeOut,
+                  ),
+              _SettingsTile(
+                    icon: Icons.grid_on_rounded,
+                    label: 'Sudoku Nova',
+                    subtitle: 'A neon-styled puzzle game',
+                  )
+                  .animate(delay: 380.ms)
+                  .fadeIn(duration: 300.ms)
+                  .slideY(
+                    begin: 0.15,
+                    end: 0,
+                    duration: 300.ms,
+                    curve: Curves.easeOut,
+                  ),
+              _SettingsTile(
+                    icon: Icons.privacy_tip_outlined,
+                    label: 'Privacy Policy',
+                    subtitle: 'How ads and your data are handled',
+                    onTap: () => _openPrivacyPolicy(context),
+                  )
+                  .animate(delay: 430.ms)
+                  .fadeIn(duration: 300.ms)
+                  .slideY(
+                    begin: 0.15,
+                    end: 0,
+                    duration: 300.ms,
+                    curve: Curves.easeOut,
+                  ),
+            ],
           ),
         ),
-        centerTitle: true,
-      ),
-      body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        children: [
-          _SectionLabel(label: 'APPEARANCE')
-              .animate(delay: 60.ms)
-              .fadeIn(duration: 300.ms)
-              .slideY(
-                begin: 0.15,
-                end: 0,
-                duration: 300.ms,
-                curve: Curves.easeOut,
-              ),
-          const SizedBox(height: 8),
-          _ThemeToggleTile(isDark: isDark, themeMode: themeMode)
-              .animate(delay: 110.ms)
-              .fadeIn(duration: 300.ms)
-              .slideY(
-                begin: 0.15,
-                end: 0,
-                duration: 300.ms,
-                curve: Curves.easeOut,
-              ),
-          const SizedBox(height: 24),
-          _SectionLabel(label: 'BOARD THEME')
-              .animate(delay: 140.ms)
-              .fadeIn(duration: 300.ms)
-              .slideY(
-                begin: 0.15,
-                end: 0,
-                duration: 300.ms,
-                curve: Curves.easeOut,
-              ),
-          const SizedBox(height: 8),
-          const BoardThemePicker()
-              .animate(delay: 160.ms)
-              .fadeIn(duration: 300.ms)
-              .slideY(
-                begin: 0.15,
-                end: 0,
-                duration: 300.ms,
-                curve: Curves.easeOut,
-              ),
-          const SizedBox(height: 24),
-          _SectionLabel(label: 'AUDIO')
-              .animate(delay: 170.ms)
-              .fadeIn(duration: 300.ms)
-              .slideY(
-                begin: 0.15,
-                end: 0,
-                duration: 300.ms,
-                curve: Curves.easeOut,
-              ),
-          const SizedBox(height: 8),
-          _SettingsTile(
-                icon: soundEnabled
-                    ? Icons.volume_up_rounded
-                    : Icons.volume_off_rounded,
-                label: 'Sound Effects',
-                subtitle: soundEnabled ? 'On' : 'Off',
-                trailing: Switch(
-                  value: soundEnabled,
-                  onChanged: (_) =>
-                      ref.read(soundEnabledProvider.notifier).toggle(),
-                  activeThumbColor: colors.primaryNeon,
-                  activeTrackColor: colors.primaryNeon.withValues(alpha: 0.3),
-                  inactiveThumbColor: colors.textDisabled,
-                  inactiveTrackColor: colors.border,
-                ),
-              )
-              .animate(delay: 220.ms)
-              .fadeIn(duration: 300.ms)
-              .slideY(
-                begin: 0.15,
-                end: 0,
-                duration: 300.ms,
-                curve: Curves.easeOut,
-              ),
-          const SizedBox(height: 24),
-          _SectionLabel(label: 'ABOUT')
-              .animate(delay: 280.ms)
-              .fadeIn(duration: 300.ms)
-              .slideY(
-                begin: 0.15,
-                end: 0,
-                duration: 300.ms,
-                curve: Curves.easeOut,
-              ),
-          const SizedBox(height: 8),
-          _SettingsTile(
-                icon: Icons.info_outline_rounded,
-                label: 'Version',
-                subtitle: '1.0.2',
-              )
-              .animate(delay: 330.ms)
-              .fadeIn(duration: 300.ms)
-              .slideY(
-                begin: 0.15,
-                end: 0,
-                duration: 300.ms,
-                curve: Curves.easeOut,
-              ),
-          _SettingsTile(
-                icon: Icons.grid_on_rounded,
-                label: 'Sudoku Nova',
-                subtitle: 'A neon-styled puzzle game',
-              )
-              .animate(delay: 380.ms)
-              .fadeIn(duration: 300.ms)
-              .slideY(
-                begin: 0.15,
-                end: 0,
-                duration: 300.ms,
-                curve: Curves.easeOut,
-              ),
-          _SettingsTile(
-                icon: Icons.privacy_tip_outlined,
-                label: 'Privacy Policy',
-                subtitle: 'How ads and your data are handled',
-                onTap: () => _openPrivacyPolicy(context),
-              )
-              .animate(delay: 430.ms)
-              .fadeIn(duration: 300.ms)
-              .slideY(
-                begin: 0.15,
-                end: 0,
-                duration: 300.ms,
-                curve: Curves.easeOut,
-              ),
-        ],
       ),
     );
   }
@@ -483,6 +494,104 @@ class _SectionLabel extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Opens the Board Themes page; shows the theme in use as a live thumbnail.
+class _ThemesButton extends ConsumerWidget {
+  const _ThemesButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.appColors;
+    final selected = ref.watch(boardThemeProvider);
+    final progress =
+        ref.watch(progressProvider).valueOrNull ?? const PlayerProgress();
+    final unlocked = BoardThemes.all
+        .where((t) => t.isUnlocked(progress))
+        .length;
+    final accent = selected.accent(Theme.of(context).brightness);
+
+    return Semantics(
+      button: true,
+      label:
+          'Board themes. In use: ${selected.name}. '
+          '$unlocked of ${BoardThemes.all.length} unlocked.',
+      excludeSemantics: true,
+      child: Material(
+        color: colors.surfaceVariant,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () {
+            SoundService().playTap();
+            context.push('/themes');
+          },
+          child: Ink(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: accent.withValues(alpha: 0.5)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 92,
+                  height: 66,
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: accent.withValues(alpha: 0.7)),
+                  ),
+                  // Scaled-down live scene, so the effect is visible here too.
+                  child: FittedBox(
+                    fit: BoxFit.cover,
+                    child: SizedBox(
+                      width: 160,
+                      height: 115,
+                      child: ThemeScene(theme: selected),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Board Themes',
+                        style: TextStyle(
+                          color: colors.textPrimary,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'In use: ${selected.name}',
+                        style: TextStyle(
+                          color: accent,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        '$unlocked of ${BoardThemes.all.length} unlocked',
+                        style: TextStyle(
+                          color: colors.textSecondary,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right_rounded, color: colors.textSecondary),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

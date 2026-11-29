@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sudoku/shared/widgets/nova_page.dart';
 import 'package:sudoku/core/progression/achievements.dart';
 import 'package:sudoku/core/progression/ranks.dart';
 import 'package:sudoku/core/providers/progress_providers.dart';
@@ -33,89 +34,92 @@ class AchievementsScreen extends ConsumerWidget {
               )
         : child;
 
-    return Scaffold(
-      backgroundColor: colors.background,
-      appBar: AppBar(
-        backgroundColor: colors.background,
-        elevation: 0,
-        leading: IconButton(
-          tooltip: 'Back',
-          icon: Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: colors.textSecondary,
+    return NovaPage(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          leading: IconButton(
+            tooltip: 'Back',
+            icon: Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: colors.textSecondary,
+            ),
+            onPressed: () {
+              SoundService().playTap();
+              context.canPop() ? context.pop() : context.go('/');
+            },
           ),
-          onPressed: () {
-            SoundService().playTap();
-            context.canPop() ? context.pop() : context.go('/');
-          },
-        ),
-        title: Text(
-          'Trophy Room',
-          style: TextStyle(
-            color: colors.textPrimary,
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
+          title: Text(
+            'Trophy Room',
+            style: TextStyle(
+              color: colors.textPrimary,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+            ),
           ),
+          centerTitle: true,
         ),
-        centerTitle: true,
-      ),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final perRow = constraints.maxWidth >= 600 ? 3 : 2;
-          const gap = 10.0;
-          const side = 20.0;
-          final inner = constraints.maxWidth - side * 2;
-          final tileWidth = (inner - gap * (perRow - 1)) / perRow;
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(side, 8, side, 28),
-            children: [
-              enter(RankCard(xp: progress.xp), 0),
-              const SizedBox(height: 14),
-              enter(_RankLadder(xp: progress.xp), 1),
-              const SizedBox(height: 26),
-              enter(
-                Row(
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            final perRow = constraints.maxWidth >= 600 ? 3 : 2;
+            const gap = 10.0;
+            const side = 20.0;
+            final inner = constraints.maxWidth - side * 2;
+            final tileWidth = (inner - gap * (perRow - 1)) / perRow;
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(side, 8, side, 28),
+              children: [
+                enter(RankCard(xp: progress.xp), 0),
+                const SizedBox(height: 14),
+                enter(_RankLadder(xp: progress.xp), 1),
+                const SizedBox(height: 26),
+                enter(
+                  Row(
+                    children: [
+                      Text(
+                        'BADGES',
+                        style: TextStyle(
+                          color: colors.textSecondary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 2.2,
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        '${Achievements.earnedBadges(progress)} / ${Achievements.totalBadges}',
+                        style: TextStyle(
+                          color: colors.textPrimary,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                  2,
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: gap,
+                  runSpacing: gap,
                   children: [
-                    Text(
-                      'BADGES',
-                      style: TextStyle(
-                        color: colors.textSecondary,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 2.2,
+                    for (final (i, a) in Achievements.all.indexed)
+                      SizedBox(
+                        width: tileWidth,
+                        child: enter(
+                          _AchievementTile(achievement: a, progress: progress),
+                          3 + i,
+                        ),
                       ),
-                    ),
-                    const Spacer(),
-                    Text(
-                      '${Achievements.earnedBadges(progress)} / ${Achievements.totalBadges}',
-                      style: TextStyle(
-                        color: colors.textPrimary,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
                   ],
                 ),
-                2,
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: gap,
-                runSpacing: gap,
-                children: [
-                  for (final (i, a) in Achievements.all.indexed)
-                    SizedBox(
-                      width: tileWidth,
-                      child: enter(
-                        _AchievementTile(achievement: a, progress: progress),
-                        3 + i,
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }

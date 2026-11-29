@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sudoku/shared/widgets/nova_page.dart';
 import 'package:sudoku/core/services/sound_service.dart';
 import 'package:sudoku/core/theme/app_colors.dart';
 import 'package:sudoku/core/utils/date_formatter.dart';
@@ -38,43 +39,46 @@ class GameDetailScreen extends ConsumerWidget {
     final colors = context.appColors;
     final detail = ref.watch(_gameDetailProvider(id));
 
-    return Scaffold(
-      backgroundColor: colors.background,
-      appBar: AppBar(
-        backgroundColor: colors.background,
-        elevation: 0,
-        leading: IconButton(
-          tooltip: 'Back',
-          icon: Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: colors.textSecondary,
+    return NovaPage(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          leading: IconButton(
+            tooltip: 'Back',
+            icon: Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: colors.textSecondary,
+            ),
+            onPressed: () {
+              SoundService().playTap();
+              context.canPop() ? context.pop() : context.go('/history');
+            },
           ),
-          onPressed: () {
-            SoundService().playTap();
-            context.canPop() ? context.pop() : context.go('/history');
-          },
-        ),
-        title: Text(
-          'Game Details',
-          style: TextStyle(
-            color: colors.textPrimary,
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
+          title: Text(
+            'Game Details',
+            style: TextStyle(
+              color: colors.textPrimary,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+            ),
           ),
+          centerTitle: true,
         ),
-        centerTitle: true,
-      ),
-      body: detail.when(
-        loading: () => Center(
-          child: CircularProgressIndicator(
-            color: colors.primaryNeon,
-            strokeWidth: 2,
+        body: detail.when(
+          loading: () => Center(
+            child: CircularProgressIndicator(
+              color: colors.primaryNeon,
+              strokeWidth: 2,
+            ),
           ),
+          error: (e, _) => _Message('Could not load this game.'),
+          data: (d) => d == null
+              ? _Message('This game is no longer in your history.')
+              : _DetailBody(record: d.record, bestTime: d.bestTime),
         ),
-        error: (e, _) => _Message('Could not load this game.'),
-        data: (d) => d == null
-            ? _Message('This game is no longer in your history.')
-            : _DetailBody(record: d.record, bestTime: d.bestTime),
       ),
     );
   }
