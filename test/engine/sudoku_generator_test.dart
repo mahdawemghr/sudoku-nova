@@ -63,14 +63,12 @@ void main() {
     });
 
     test('medium puzzle has fewer clues than easy', () {
-      final easy =
-          DifficultyRater.countClues(
-            SudokuGenerator.generatePuzzle(EngineGivenDifficulty.easy)['puzzle']!,
-          );
-      final medium =
-          DifficultyRater.countClues(
-            SudokuGenerator.generatePuzzle(EngineGivenDifficulty.medium)['puzzle']!,
-          );
+      final easy = DifficultyRater.countClues(
+        SudokuGenerator.generatePuzzle(EngineGivenDifficulty.easy)['puzzle']!,
+      );
+      final medium = DifficultyRater.countClues(
+        SudokuGenerator.generatePuzzle(EngineGivenDifficulty.medium)['puzzle']!,
+      );
       expect(medium, lessThanOrEqualTo(easy));
     });
 

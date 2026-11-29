@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'difficulty.dart';
+import 'game_mode.dart';
 
 class SavedGame {
   final List<List<int>> currentGrid; // user's current grid state
@@ -12,6 +13,9 @@ class SavedGame {
   final int hintsLeft;
   // key: row*9+col, value: set of candidate numbers
   final Map<int, Set<int>> notes;
+  final GameMode mode;
+  // Daily Challenge date (yyyy-MM-dd); null for other modes.
+  final String? dailyKey;
 
   const SavedGame({
     required this.currentGrid,
@@ -22,6 +26,8 @@ class SavedGame {
     required this.livesLeft,
     required this.hintsLeft,
     this.notes = const {},
+    this.mode = GameMode.classic,
+    this.dailyKey,
   });
 
   Map<String, dynamic> toJson() {
@@ -34,6 +40,8 @@ class SavedGame {
       'livesLeft': livesLeft,
       'hintsLeft': hintsLeft,
       'notes': notes.map((k, v) => MapEntry(k.toString(), v.toList())),
+      'mode': mode.label,
+      if (dailyKey != null) 'dailyKey': dailyKey,
     };
   }
 
@@ -50,15 +58,20 @@ class SavedGame {
       currentGrid: parseGrid(json['currentGrid']),
       puzzle: parseGrid(json['puzzle']),
       solution: parseGrid(json['solution']),
-      difficulty:
-          DifficultyExtension.fromString(json['difficulty'] as String),
+      difficulty: DifficultyExtension.fromString(json['difficulty'] as String),
       elapsedSeconds: json['elapsedSeconds'] as int,
       livesLeft: json['livesLeft'] as int,
       hintsLeft: json['hintsLeft'] as int,
       notes: rawNotes == null
           ? const {}
-          : rawNotes.map((k, v) =>
-              MapEntry(int.parse(k), (v as List).map((e) => e as int).toSet())),
+          : rawNotes.map(
+              (k, v) => MapEntry(
+                int.parse(k),
+                (v as List).map((e) => e as int).toSet(),
+              ),
+            ),
+      mode: GameMode.fromString(json['mode'] as String?),
+      dailyKey: json['dailyKey'] as String?,
     );
   }
 

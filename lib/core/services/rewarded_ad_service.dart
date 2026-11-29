@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import 'package:sudoku/core/constants/ad_constants.dart';
@@ -30,7 +31,8 @@ class RewardedAdService implements RewardedAdProvider {
   factory RewardedAdService() => _instance;
   RewardedAdService._();
 
-  static bool get _supported => Platform.isAndroid || Platform.isIOS;
+  static bool get _supported =>
+      !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
   RewardedAd? _ad;
   bool _loading = false;

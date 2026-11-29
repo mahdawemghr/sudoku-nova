@@ -49,8 +49,9 @@ class _HeroCardState extends State<HeroCard>
     final accent = resume?.color(colors) ?? colors.primaryNeon;
     final eyebrow = resume == null ? 'NEW GAME' : 'CONTINUE';
     final title = resume == null ? 'Play' : resume.displayName;
-    final hint =
-        resume == null ? 'Pick a difficulty and go' : 'Pick up where you left off';
+    final hint = resume == null
+        ? 'Pick a difficulty and go'
+        : 'Pick up where you left off';
 
     return Semantics(
       button: true,
@@ -81,7 +82,9 @@ class _HeroCardState extends State<HeroCard>
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: accent.withValues(alpha: 0.10 + 0.14 * _glow.value),
+                      color: accent.withValues(
+                        alpha: 0.10 + 0.14 * _glow.value,
+                      ),
                       blurRadius: 18 + 12 * _glow.value,
                     ),
                   ],

@@ -83,10 +83,7 @@ class _OutOfLivesDialogState extends State<OutOfLivesDialog> {
               Text(
                 'Watch a short ad to get one more life and keep playing.',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: colors.textSecondary,
-                  fontSize: 14,
-                ),
+                style: TextStyle(color: colors.textSecondary, fontSize: 14),
               ),
               const SizedBox(height: 28),
               if (_loading)

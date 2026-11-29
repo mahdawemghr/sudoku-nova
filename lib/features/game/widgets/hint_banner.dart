@@ -63,7 +63,11 @@ class HintBanner extends StatelessWidget {
             const SizedBox(width: 6),
             IconButton(
               onPressed: onDismiss,
-              icon: Icon(Icons.close_rounded, color: colors.textSecondary, size: 18),
+              icon: Icon(
+                Icons.close_rounded,
+                color: colors.textSecondary,
+                size: 18,
+              ),
               tooltip: 'Dismiss hint',
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(minWidth: 44, minHeight: 44),

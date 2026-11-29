@@ -43,7 +43,8 @@ class HintExplainer {
       return HintExplanation(
         strategy: HintStrategy.nakedSingle,
         title: 'Last Number',
-        reason: 'Every other number 1-9 is already used in this row, '
+        reason:
+            'Every other number 1-9 is already used in this row, '
             'column, or box — $value is the only one left that fits here.',
       );
     }
@@ -52,7 +53,8 @@ class HintExplainer {
       return HintExplanation(
         strategy: HintStrategy.hiddenSingleBox,
         title: 'Only Spot Left in the Box',
-        reason: 'Every other empty cell in this 3×3 box already has '
+        reason:
+            'Every other empty cell in this 3×3 box already has '
             '$value ruled out, so this is the only place left for it.',
       );
     }
@@ -61,7 +63,8 @@ class HintExplainer {
       return HintExplanation(
         strategy: HintStrategy.hiddenSingleRow,
         title: 'Only Spot Left in the Row',
-        reason: 'Every other empty cell in this row already has $value '
+        reason:
+            'Every other empty cell in this row already has $value '
             'ruled out, so this is the only place left for it.',
       );
     }
@@ -70,7 +73,8 @@ class HintExplainer {
       return HintExplanation(
         strategy: HintStrategy.hiddenSingleColumn,
         title: 'Only Spot Left in the Column',
-        reason: 'Every other empty cell in this column already has '
+        reason:
+            'Every other empty cell in this column already has '
             '$value ruled out, so this is the only place left for it.',
       );
     }
@@ -78,7 +82,8 @@ class HintExplainer {
     return HintExplanation(
       strategy: HintStrategy.logicalDeduction,
       title: 'No Easy Trick Here',
-      reason: '$value is just the number that keeps the rest of the puzzle '
+      reason:
+          '$value is just the number that keeps the rest of the puzzle '
           "solvable — there's no quick one-step way to see it directly.",
     );
   }
@@ -128,11 +133,13 @@ class HintExplainer {
     return true;
   }
 
-  static List<(int, int)> _rowCells(int row) =>
-      [for (int c = 0; c < 9; c++) (row, c)];
+  static List<(int, int)> _rowCells(int row) => [
+    for (int c = 0; c < 9; c++) (row, c),
+  ];
 
-  static List<(int, int)> _colCells(int col) =>
-      [for (int r = 0; r < 9; r++) (r, col)];
+  static List<(int, int)> _colCells(int col) => [
+    for (int r = 0; r < 9; r++) (r, col),
+  ];
 
   static List<(int, int)> _boxCells(int row, int col) {
     final boxRow = (row ~/ 3) * 3;

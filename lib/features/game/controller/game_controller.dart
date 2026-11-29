@@ -2,7 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sudoku/core/services/daily_challenge.dart';
+import 'package:sudoku/core/theme/board_themes.dart';
 import 'package:sudoku/data/models/difficulty.dart';
+import 'package:sudoku/data/models/game_mode.dart';
+import 'package:sudoku/data/repositories/progress_repository.dart';
 import 'package:sudoku/data/models/game_record.dart';
 import 'package:sudoku/data/models/saved_game.dart';
 import 'package:sudoku/core/services/rewarded_ad_service.dart';
@@ -17,30 +21,65 @@ import 'package:sudoku/features/game/state/game_state.dart';
 // Providers
 // ---------------------------------------------------------------------------
 
-final gameDifficultyProvider =
-    StateProvider<Difficulty>((ref) => Difficulty.easy);
+final gameDifficultyProvider = StateProvider<Difficulty>(
+  (ref) => Difficulty.easy,
+);
 
 final gameControllerProvider =
     StateNotifierProvider.autoDispose<GameController, GameState>((ref) {
-  return GameController(
-    gameRepository: GameRepository(),
-    statsRepository: StatsRepository(),
-  );
-});
+      return GameController(
+        gameRepository: GameRepository(),
+        statsRepository: StatsRepository(),
+      );
+    });
 
 // ---------------------------------------------------------------------------
 // Controller
 // ---------------------------------------------------------------------------
 
+/// Everything the result screen needs once a game (or Time Attack run) ends.
+@immutable
+class GameOutcome {
+  final bool won;
+  final int duration;
+  final bool isNewBest;
+  final GameMode mode;
+  final Difficulty difficulty;
+
+  /// Time Attack: puzzles solved in the run.
+  final int solved;
+
+  /// Daily Challenge: streak after this game (0 if not a daily win).
+  final int streak;
+
+  /// Board themes unlocked by this game.
+  final List<BoardTheme> unlocked;
+
+  const GameOutcome({
+    required this.won,
+    required this.duration,
+    required this.isNewBest,
+    required this.mode,
+    required this.difficulty,
+    this.solved = 0,
+    this.streak = 0,
+    this.unlocked = const [],
+  });
+}
+
 class GameController extends StateNotifier<GameState> {
   final GameRepository _gameRepository;
   final StatsRepository _statsRepository;
+  final ProgressRepository _progressRepository;
 
   Timer? _timer;
   bool _timerRunning = false;
 
-  /// Called when the game ends. Arguments: won, durationSeconds, isNewBest.
-  void Function(bool won, int duration, bool isNewBest)? onGameOver;
+  /// Time Attack: true while the next puzzle is being generated.
+  bool _advancing = false;
+
+  /// Called when the game ends.
+  void Function(GameOutcome outcome)? onGameOver;
 
   /// Called after a hint reveals a cell (unless that hint also wins the game).
   void Function(HintExplanation explanation)? onHint;
@@ -52,13 +91,15 @@ class GameController extends StateNotifier<GameState> {
   GameController({
     required GameRepository gameRepository,
     required StatsRepository statsRepository,
+    ProgressRepository? progressRepository,
     GameSoundPlayer? soundService,
     RewardedAdProvider? adProvider,
-  })  : _gameRepository = gameRepository,
-        _statsRepository = statsRepository,
-        _sound = soundService ?? SoundService(),
-        _ads = adProvider ?? RewardedAdService(),
-        super(GameState.initial()) {
+  }) : _gameRepository = gameRepository,
+       _statsRepository = statsRepository,
+       _progressRepository = progressRepository ?? ProgressRepository(),
+       _sound = soundService ?? SoundService(),
+       _ads = adProvider ?? RewardedAdService(),
+       super(GameState.initial()) {
     // Warm the database connection while the user is on the game loading screen
     // so the first game-over DB write is instant.
     _statsRepository.getBestTime(Difficulty.easy).ignore();
@@ -68,27 +109,51 @@ class GameController extends StateNotifier<GameState> {
   // Public API
   // ---------------------------------------------------------------------------
 
-  Future<void> startNewGame(Difficulty difficulty) async {
+  /// Classic game at [difficulty].
+  Future<void> startNewGame(Difficulty difficulty) =>
+      _startGame(difficulty, mode: GameMode.classic);
+
+  /// Today's shared puzzle. Same board for everyone on the same date.
+  Future<void> startDailyChallenge() {
+    final key = DailyChallenge.keyFor();
+    return _startGame(
+      DailyChallenge.difficultyFor(key),
+      mode: GameMode.daily,
+      dailyKey: key,
+      seed: DailyChallenge.seedFor(key),
+    );
+  }
+
+  /// A countdown run of easy puzzles.
+  Future<void> startTimeAttack() =>
+      _startGame(Difficulty.easy, mode: GameMode.timeAttack);
+
+  /// No timer, no lives, unlimited hints.
+  Future<void> startZen(Difficulty difficulty) =>
+      _startGame(difficulty, mode: GameMode.zen);
+
+  Future<void> _startGame(
+    Difficulty difficulty, {
+    required GameMode mode,
+    String? dailyKey,
+    int? seed,
+  }) async {
     _stopTimer();
     _totalMistakes = 0;
+    _advancing = false;
 
     state = GameState.initial().copyWith(
       difficulty: difficulty,
       phase: GamePhase.loading,
+      mode: mode,
+      dailyKey: dailyKey,
     );
 
-    final result = await compute(
-      SudokuGenerator.generatePuzzleIsolate,
-      difficulty.toEngine().name,
-    );
-
-    final puzzle = result['puzzle']!;
-    final solution = result['solution']!;
-
-    final currentGrid = List.generate(9, (r) => List<int>.from(puzzle[r]));
+    final (puzzle, solution) = await _generate(difficulty, seed: seed);
+    if (!mounted) return;
 
     state = state.copyWith(
-      currentGrid: currentGrid,
+      currentGrid: List.generate(9, (r) => List<int>.from(puzzle[r])),
       puzzle: puzzle,
       solution: solution,
       difficulty: difficulty,
@@ -96,25 +161,50 @@ class GameController extends StateNotifier<GameState> {
       selectedRow: -1,
       selectedCol: -1,
       livesLeft: difficulty.maxLives,
-      hintsLeft: difficulty.maxHints,
+      hintsLeft: switch (mode) {
+        GameMode.zen => kZenHints,
+        GameMode.timeAttack => TimeAttackRules.hints,
+        _ => difficulty.maxHints,
+      },
       elapsedSeconds: 0,
       mistakeCells: {},
       undoStack: [],
       notesMode: false,
       notes: {},
+      solvedCount: 0,
     );
 
-    _ads.preload();
+    if (mode.usesLives) _ads.preload();
     _startTimer();
     _persistGame(); // Save immediately so resume works even before the first move.
+  }
+
+  Future<(List<List<int>>, List<List<int>>)> _generate(
+    Difficulty difficulty, {
+    int? seed,
+  }) async {
+    final request = seed == null
+        ? difficulty.toEngine().name
+        : '${difficulty.toEngine().name}:$seed';
+    final result = await compute(
+      SudokuGenerator.generatePuzzleIsolate,
+      request,
+    );
+    return (result['puzzle']!, result['solution']!);
   }
 
   Future<void> resumeGame(SavedGame saved) async {
     _stopTimer();
     _totalMistakes = 0;
+    _advancing = false;
 
     state = GameState.initial().copyWith(
-      currentGrid: List.generate(9, (r) => List<int>.from(saved.currentGrid[r])),
+      mode: saved.mode,
+      dailyKey: saved.dailyKey,
+      currentGrid: List.generate(
+        9,
+        (r) => List<int>.from(saved.currentGrid[r]),
+      ),
       puzzle: saved.puzzle,
       solution: saved.solution,
       difficulty: saved.difficulty,
@@ -130,12 +220,12 @@ class GameController extends StateNotifier<GameState> {
       notes: saved.notes,
     );
 
-    _ads.preload();
+    if (saved.mode.usesLives) _ads.preload();
     _startTimer();
   }
 
   void selectCell(int row, int col) {
-    if (state.phase != GamePhase.playing) return;
+    if (!_canPlay) return;
     _sound.playSelect();
     if (state.selectedRow == row && state.selectedCol == col) {
       state = state.copyWith(selectedRow: -1, selectedCol: -1);
@@ -145,7 +235,7 @@ class GameController extends StateNotifier<GameState> {
   }
 
   void enterNumber(int number) {
-    if (state.phase != GamePhase.playing) return;
+    if (!_canPlay) return;
 
     final r = state.selectedRow;
     final c = state.selectedCol;
@@ -176,8 +266,10 @@ class GameController extends StateNotifier<GameState> {
     // before this move changes any of them, so undo can fully revert it.
     final newUndoStack = [...state.undoStack, _snapshot()];
 
-    final newGrid =
-        List.generate(9, (row) => List<int>.from(state.currentGrid[row]));
+    final newGrid = List.generate(
+      9,
+      (row) => List<int>.from(state.currentGrid[row]),
+    );
     newGrid[r][c] = number;
 
     final flatIndex = r * 9 + c;
@@ -189,6 +281,27 @@ class GameController extends StateNotifier<GameState> {
     if (number != state.solution[r][c]) {
       newMistakes.add(flatIndex);
       _totalMistakes++;
+
+      // Time Attack and Zen don't use lives: Time Attack costs seconds,
+      // Zen just marks the mistake.
+      if (!state.mode.usesLives) {
+        _sound.playWrong();
+        state = state.copyWith(
+          currentGrid: newGrid,
+          undoStack: newUndoStack,
+          mistakeCells: newMistakes,
+          notes: newNotes,
+          elapsedSeconds: state.mode == GameMode.timeAttack
+              ? state.elapsedSeconds + TimeAttackRules.mistakePenaltySeconds
+              : null,
+        );
+        if (state.mode == GameMode.timeAttack && state.timeLeft <= 0) {
+          _timeUp();
+        } else {
+          _persistGame();
+        }
+        return;
+      }
 
       final newLives = state.livesLeft - 1;
       if (newLives <= 0) {
@@ -246,10 +359,7 @@ class GameController extends StateNotifier<GameState> {
       );
 
       if (_isGridComplete(newGrid)) {
-        _stopTimer();
-        state = state.copyWith(phase: GamePhase.won);
-        _sound.playWin();
-        _onGameOver(won: true);
+        _onPuzzleComplete();
       } else {
         _sound.playCorrect();
         _persistGame();
@@ -257,8 +367,51 @@ class GameController extends StateNotifier<GameState> {
     }
   }
 
+  /// The board is fully and correctly filled.
+  void _onPuzzleComplete() {
+    _stopTimer();
+    _sound.playWin();
+    if (state.mode == GameMode.timeAttack) {
+      _nextTimeAttackPuzzle();
+      return;
+    }
+    state = state.copyWith(phase: GamePhase.won);
+    _onGameOver(won: true);
+  }
+
+  /// Time Attack: count the solve, then swap in a fresh puzzle while the
+  /// clock is paused (generation time never eats into the run).
+  Future<void> _nextTimeAttackPuzzle() async {
+    _advancing = true;
+    state = state.copyWith(solvedCount: state.solvedCount + 1);
+
+    final (puzzle, solution) = await _generate(state.difficulty);
+    if (!mounted) return;
+
+    state = state.copyWith(
+      currentGrid: List.generate(9, (r) => List<int>.from(puzzle[r])),
+      puzzle: puzzle,
+      solution: solution,
+      selectedRow: -1,
+      selectedCol: -1,
+      mistakeCells: {},
+      undoStack: [],
+      notes: {},
+    );
+    _advancing = false;
+    _startTimer();
+  }
+
+  /// Time Attack: the countdown reached zero.
+  void _timeUp() {
+    _stopTimer();
+    _sound.playLose();
+    state = state.copyWith(phase: GamePhase.lost);
+    _onGameOver(won: state.solvedCount > 0);
+  }
+
   void erase() {
-    if (state.phase != GamePhase.playing) return;
+    if (!_canPlay) return;
 
     final r = state.selectedRow;
     final c = state.selectedCol;
@@ -281,8 +434,10 @@ class GameController extends StateNotifier<GameState> {
 
     final newUndoStack = [...state.undoStack, _snapshot()];
 
-    final newGrid =
-        List.generate(9, (row) => List<int>.from(state.currentGrid[row]));
+    final newGrid = List.generate(
+      9,
+      (row) => List<int>.from(state.currentGrid[row]),
+    );
     newGrid[r][c] = 0;
 
     final newMistakes = Set<int>.from(state.mistakeCells)..remove(key);
@@ -297,7 +452,7 @@ class GameController extends StateNotifier<GameState> {
   }
 
   void undo() {
-    if (state.phase != GamePhase.playing) return;
+    if (!_canPlay) return;
     if (state.undoStack.isEmpty) return;
 
     final newStack = List<UndoSnapshot>.from(state.undoStack);
@@ -314,7 +469,7 @@ class GameController extends StateNotifier<GameState> {
   }
 
   void hint() {
-    if (state.phase != GamePhase.playing) return;
+    if (!_canPlay) return;
     if (state.hintsLeft <= 0) return;
 
     // Collect all empty or wrong cells.
@@ -340,10 +495,17 @@ class GameController extends StateNotifier<GameState> {
     }
 
     final (r, c) = target;
-    final explanation = HintExplainer.explain(state.currentGrid, state.solution, r, c);
+    final explanation = HintExplainer.explain(
+      state.currentGrid,
+      state.solution,
+      r,
+      c,
+    );
 
-    final newGrid =
-        List.generate(9, (row) => List<int>.from(state.currentGrid[row]));
+    final newGrid = List.generate(
+      9,
+      (row) => List<int>.from(state.currentGrid[row]),
+    );
     newGrid[r][c] = state.solution[r][c];
 
     final flatIndex = r * 9 + c;
@@ -360,10 +522,7 @@ class GameController extends StateNotifier<GameState> {
     );
 
     if (_isGridComplete(newGrid)) {
-      _stopTimer();
-      state = state.copyWith(phase: GamePhase.won);
-      _sound.playWin();
-      _onGameOver(won: true);
+      _onPuzzleComplete();
     } else {
       _sound.playHint();
       _persistGame();
@@ -372,7 +531,7 @@ class GameController extends StateNotifier<GameState> {
   }
 
   void toggleNotesMode() {
-    if (state.phase != GamePhase.playing) return;
+    if (!_canPlay) return;
     _sound.playSelect();
     state = state.copyWith(notesMode: !state.notesMode);
   }
@@ -382,7 +541,7 @@ class GameController extends StateNotifier<GameState> {
   }
 
   void resumeTimer() {
-    if (!_timerRunning && state.phase == GamePhase.playing) _startTimer();
+    if (!_timerRunning && _canPlay) _startTimer();
   }
 
   /// Shows a rewarded ad and, if the player earns the reward, revives them
@@ -423,6 +582,7 @@ class GameController extends StateNotifier<GameState> {
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
       state = state.copyWith(elapsedSeconds: state.elapsedSeconds + 1);
+      if (state.mode == GameMode.timeAttack && state.timeLeft <= 0) _timeUp();
     });
   }
 
@@ -446,15 +606,26 @@ class GameController extends StateNotifier<GameState> {
   UndoSnapshot _snapshot() {
     return UndoSnapshot(
       grid: List.generate(9, (row) => List<int>.from(state.currentGrid[row])),
-      notes: state.notes
-          .map((key, value) => MapEntry(key, Set<int>.from(value))),
+      notes: state.notes.map(
+        (key, value) => MapEntry(key, Set<int>.from(value)),
+      ),
       mistakeCells: Set<int>.from(state.mistakeCells),
     );
   }
 
+  bool get _canPlay => state.phase == GamePhase.playing && !_advancing;
+
   void _persistGame() {
+    // A Time Attack run is a single sitting; resuming it later would be unfair
+    // (and it would overwrite the player's paused Classic game).
+    if (state.mode == GameMode.timeAttack) return;
     final saved = SavedGame(
-      currentGrid: List.generate(9, (r) => List<int>.from(state.currentGrid[r])),
+      mode: state.mode,
+      dailyKey: state.dailyKey,
+      currentGrid: List.generate(
+        9,
+        (r) => List<int>.from(state.currentGrid[r]),
+      ),
       puzzle: state.puzzle,
       solution: state.solution,
       difficulty: state.difficulty,
@@ -473,6 +644,34 @@ class GameController extends StateNotifier<GameState> {
     final difficulty = state.difficulty;
     final duration = state.elapsedSeconds;
     final totalMistakes = _totalMistakes;
+    final mode = state.mode;
+    final dailyKey = state.dailyKey;
+    final solved = state.solvedCount;
+
+    if (!mode.recordsHistory) {
+      // Zen and Time Attack never touch history or best times.
+      var isNewBest = false;
+      try {
+        if (mode == GameMode.zen) await _gameRepository.clearCurrentGame();
+        if (mode == GameMode.timeAttack) {
+          isNewBest = await _progressRepository.submitTimeAttackScore(solved);
+        }
+      } catch (e) {
+        debugPrint('[GameController] progress update failed: $e');
+      }
+      onGameOver?.call(
+        GameOutcome(
+          won: won,
+          duration: duration,
+          isNewBest: isNewBest,
+          mode: mode,
+          difficulty: difficulty,
+          solved: solved,
+          unlocked: await _claimUnlocks(),
+        ),
+      );
+      return;
+    }
 
     bool isNewBest = false;
     try {
@@ -495,12 +694,45 @@ class GameController extends StateNotifier<GameState> {
       );
       await _gameRepository.clearCurrentGame();
       await _gameRepository.saveRecord(record);
-      debugPrint('[GameController] game saved — difficulty:${difficulty.label} won:$won duration:${duration}s');
+      debugPrint(
+        '[GameController] game saved — difficulty:${difficulty.label} won:$won duration:${duration}s',
+      );
     } catch (e) {
       debugPrint('[GameController] saveRecord failed: $e');
     }
 
-    onGameOver?.call(won, duration, isNewBest);
+    // Progress updates come after the record is saved, so a failure here
+    // (or slow storage) can never cost the player their history entry.
+    var streak = 0;
+    if (won && mode == GameMode.daily && dailyKey != null) {
+      try {
+        await _progressRepository.markDailyCompleted(dailyKey);
+        streak = (await _progressRepository.load()).currentStreak;
+      } catch (e) {
+        debugPrint('[GameController] daily progress failed: $e');
+      }
+    }
+
+    onGameOver?.call(
+      GameOutcome(
+        won: won,
+        duration: duration,
+        isNewBest: isNewBest,
+        mode: mode,
+        difficulty: difficulty,
+        streak: streak,
+        unlocked: await _claimUnlocks(),
+      ),
+    );
+  }
+
+  Future<List<BoardTheme>> _claimUnlocks() async {
+    try {
+      return await _progressRepository.claimNewUnlocks();
+    } catch (e) {
+      debugPrint('[GameController] claimNewUnlocks failed: $e');
+      return const [];
+    }
   }
 
   @override

@@ -7,11 +7,9 @@ class GameRepository {
   final GameHistoryDao _dao;
   final SettingsStore _store;
 
-  GameRepository({
-    GameHistoryDao? dao,
-    SettingsStore? store,
-  })  : _dao = dao ?? GameHistoryDao(),
-        _store = store ?? SettingsStore();
+  GameRepository({GameHistoryDao? dao, SettingsStore? store})
+    : _dao = dao ?? GameHistoryDao(),
+      _store = store ?? SettingsStore();
 
   Future<void> saveRecord(GameRecord record) async {
     await _dao.insert(record);

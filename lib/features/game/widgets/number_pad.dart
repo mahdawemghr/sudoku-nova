@@ -82,14 +82,15 @@ class _NumberButtonState extends State<_NumberButton> {
             color: widget.complete
                 ? colors.secondaryNeon.withValues(alpha: 0.12)
                 : _pressed
-                    ? colors.primaryNeon.withValues(alpha: 0.15)
-                    : colors.surfaceVariant,
+                ? colors.primaryNeon.withValues(alpha: 0.15)
+                : colors.surfaceVariant,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: widget.complete
                   ? colors.secondaryNeon.withValues(alpha: 0.55)
-                  : colors.primaryNeon
-                      .withValues(alpha: _pressed ? 0.85 : 0.40),
+                  : colors.primaryNeon.withValues(
+                      alpha: _pressed ? 0.85 : 0.40,
+                    ),
               width: widget.complete ? 1.5 : (_pressed ? 1.5 : 1.0),
             ),
             boxShadow: widget.complete
@@ -100,14 +101,14 @@ class _NumberButtonState extends State<_NumberButton> {
                     ),
                   ]
                 : _pressed
-                    ? null
-                    : [
-                        BoxShadow(
-                          color: colors.primaryNeon.withValues(alpha: 0.10),
-                          blurRadius: 6,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
+                ? null
+                : [
+                    BoxShadow(
+                      color: colors.primaryNeon.withValues(alpha: 0.10),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
           ),
           child: Center(
             child: AnimatedSwitcher(

@@ -19,10 +19,8 @@ Future<void> _openDialog(
             onPressed: () => showDialog<void>(
               context: context,
               barrierDismissible: false,
-              builder: (_) => OutOfLivesDialog(
-                onWatchAd: onWatchAd,
-                onEndGame: onEndGame,
-              ),
+              builder: (_) =>
+                  OutOfLivesDialog(onWatchAd: onWatchAd, onEndGame: onEndGame),
             ),
             child: const Text('open'),
           ),
@@ -36,19 +34,16 @@ Future<void> _openDialog(
 
 void main() {
   testWidgets('shows the headline and both action buttons', (tester) async {
-    await _openDialog(
-      tester,
-      onWatchAd: () async => true,
-      onEndGame: () {},
-    );
+    await _openDialog(tester, onWatchAd: () async => true, onEndGame: () {});
 
     expect(find.text('Out of Lives!'), findsOneWidget);
     expect(find.text('WATCH AD · +1 LIFE'), findsOneWidget);
     expect(find.text('END GAME'), findsOneWidget);
   });
 
-  testWidgets('tapping End Game calls onEndGame and closes the dialog',
-      (tester) async {
+  testWidgets('tapping End Game calls onEndGame and closes the dialog', (
+    tester,
+  ) async {
     var endGameCalled = false;
 
     await _openDialog(
@@ -65,30 +60,31 @@ void main() {
   });
 
   testWidgets(
-      'tapping Watch Ad shows a loading indicator, then calls onWatchAd and closes',
-      (tester) async {
-    final completer = Completer<bool>();
-    var watchAdCalled = false;
+    'tapping Watch Ad shows a loading indicator, then calls onWatchAd and closes',
+    (tester) async {
+      final completer = Completer<bool>();
+      var watchAdCalled = false;
 
-    await _openDialog(
-      tester,
-      onWatchAd: () {
-        watchAdCalled = true;
-        return completer.future;
-      },
-      onEndGame: () {},
-    );
+      await _openDialog(
+        tester,
+        onWatchAd: () {
+          watchAdCalled = true;
+          return completer.future;
+        },
+        onEndGame: () {},
+      );
 
-    await tester.tap(find.text('WATCH AD · +1 LIFE'));
-    await tester.pump();
+      await tester.tap(find.text('WATCH AD · +1 LIFE'));
+      await tester.pump();
 
-    expect(watchAdCalled, isTrue);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    expect(find.text('WATCH AD · +1 LIFE'), findsNothing);
+      expect(watchAdCalled, isTrue);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.text('WATCH AD · +1 LIFE'), findsNothing);
 
-    completer.complete(true);
-    await tester.pumpAndSettle();
+      completer.complete(true);
+      await tester.pumpAndSettle();
 
-    expect(find.text('Out of Lives!'), findsNothing);
-  });
+      expect(find.text('Out of Lives!'), findsNothing);
+    },
+  );
 }

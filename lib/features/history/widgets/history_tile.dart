@@ -64,10 +64,7 @@ class HistoryTile extends StatelessWidget {
             decoration: BoxDecoration(
               color: color.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: color.withValues(alpha: 0.5),
-                width: 1,
-              ),
+              border: Border.all(color: color.withValues(alpha: 0.5), width: 1),
             ),
             child: Text(
               record.difficulty.displayName.toUpperCase(),
@@ -86,10 +83,7 @@ class HistoryTile extends StatelessWidget {
               children: [
                 Text(
                   DateFormatter.format(record.completedAt),
-                  style: TextStyle(
-                    color: colors.textSecondary,
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: colors.textSecondary, fontSize: 12),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -118,10 +112,7 @@ class HistoryTile extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 '${record.mistakes} mistake${record.mistakes == 1 ? '' : 's'}',
-                style: TextStyle(
-                  color: colors.textSecondary,
-                  fontSize: 11,
-                ),
+                style: TextStyle(color: colors.textSecondary, fontSize: 11),
               ),
             ],
           ),

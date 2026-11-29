@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:sudoku/data/models/difficulty.dart';
+import 'package:sudoku/data/models/game_mode.dart';
 
 enum GamePhase { loading, playing, outOfLives, won, lost }
 
@@ -36,6 +37,11 @@ class GameState {
   final bool notesMode;
   // key: row*9+col, value: set of candidate numbers
   final Map<int, Set<int>> notes;
+  final GameMode mode;
+  // Daily Challenge date (yyyy-MM-dd); null for other modes.
+  final String? dailyKey;
+  // Time Attack: puzzles finished so far in this run.
+  final int solvedCount;
 
   const GameState({
     required this.currentGrid,
@@ -52,6 +58,9 @@ class GameState {
     required this.undoStack,
     required this.notesMode,
     required this.notes,
+    this.mode = GameMode.classic,
+    this.dailyKey,
+    this.solvedCount = 0,
   });
 
   factory GameState.initial() {
@@ -88,6 +97,9 @@ class GameState {
     List<UndoSnapshot>? undoStack,
     bool? notesMode,
     Map<int, Set<int>>? notes,
+    GameMode? mode,
+    String? dailyKey,
+    int? solvedCount,
   }) {
     return GameState(
       currentGrid: currentGrid ?? this.currentGrid,
@@ -104,10 +116,17 @@ class GameState {
       undoStack: undoStack ?? this.undoStack,
       notesMode: notesMode ?? this.notesMode,
       notes: notes ?? this.notes,
+      mode: mode ?? this.mode,
+      dailyKey: dailyKey ?? this.dailyKey,
+      solvedCount: solvedCount ?? this.solvedCount,
     );
   }
 
   bool get isLoading => phase == GamePhase.loading;
+
+  /// Time Attack: seconds left on the countdown (mistake penalties included).
+  int get timeLeft =>
+      (TimeAttackRules.durationSeconds - elapsedSeconds).clamp(0, 1 << 30);
 
   bool isGiven(int row, int col) => puzzle[row][col] != 0;
 
@@ -116,8 +135,7 @@ class GameState {
   bool isMistake(int row, int col) => mistakeCells.contains(row * 9 + col);
 
   bool isCorrect(int row, int col) =>
-      currentGrid[row][col] != 0 &&
-      currentGrid[row][col] == solution[row][col];
+      currentGrid[row][col] != 0 && currentGrid[row][col] == solution[row][col];
 
   bool isHighlighted(int row, int col) {
     if (selectedRow == -1 || selectedCol == -1) return false;
@@ -125,8 +143,8 @@ class GameState {
     // Same row, column, or 3×3 box
     final sameRow = row == selectedRow;
     final sameCol = col == selectedCol;
-    final sameBox = (row ~/ 3) == (selectedRow ~/ 3) &&
-        (col ~/ 3) == (selectedCol ~/ 3);
+    final sameBox =
+        (row ~/ 3) == (selectedRow ~/ 3) && (col ~/ 3) == (selectedCol ~/ 3);
     return sameRow || sameCol || sameBox;
   }
 
@@ -153,14 +171,18 @@ class GameState {
 
   bool isRowComplete(int row) {
     for (int c = 0; c < 9; c++) {
-      if (currentGrid[row][c] == 0 || currentGrid[row][c] != solution[row][c]) return false;
+      if (currentGrid[row][c] == 0 || currentGrid[row][c] != solution[row][c]) {
+        return false;
+      }
     }
     return true;
   }
 
   bool isColComplete(int col) {
     for (int r = 0; r < 9; r++) {
-      if (currentGrid[r][col] == 0 || currentGrid[r][col] != solution[r][col]) return false;
+      if (currentGrid[r][col] == 0 || currentGrid[r][col] != solution[r][col]) {
+        return false;
+      }
     }
     return true;
   }
@@ -170,7 +192,9 @@ class GameState {
     final bc = (box % 3) * 3;
     for (int r = br; r < br + 3; r++) {
       for (int c = bc; c < bc + 3; c++) {
-        if (currentGrid[r][c] == 0 || currentGrid[r][c] != solution[r][c]) return false;
+        if (currentGrid[r][c] == 0 || currentGrid[r][c] != solution[r][c]) {
+          return false;
+        }
       }
     }
     return true;

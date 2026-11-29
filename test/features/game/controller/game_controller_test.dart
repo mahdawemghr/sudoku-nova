@@ -1,9 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sudoku/core/services/daily_challenge.dart';
 import 'package:sudoku/core/services/rewarded_ad_service.dart';
+import 'package:sudoku/data/datasources/progress_store.dart';
+import 'package:sudoku/data/repositories/progress_repository.dart';
 import 'package:sudoku/core/services/sound_service.dart';
 import 'package:sudoku/data/datasources/game_history_dao.dart';
 import 'package:sudoku/data/datasources/settings_store.dart';
 import 'package:sudoku/data/models/difficulty.dart';
+import 'package:sudoku/data/models/game_mode.dart';
 import 'package:sudoku/data/models/game_record.dart';
 import 'package:sudoku/data/models/saved_game.dart';
 import 'package:sudoku/data/repositories/game_repository.dart';
@@ -95,6 +100,12 @@ class _FakeGameHistoryDao extends GameHistoryDao {
 
   @override
   Future<void> deleteAll() async => records.clear();
+
+  @override
+  Future<int> countWins({List<Difficulty>? difficulties}) async => records
+      .where((r) => r.won)
+      .where((r) => difficulties == null || difficulties.contains(r.difficulty))
+      .length;
 }
 
 GameController _buildController({_FakeAdProvider? adProvider}) {
@@ -133,7 +144,12 @@ void main() {
 
     final controller = _buildController();
     await controller.resumeGame(
-      _savedGame(solution: solution, notes: {0: {4, 5}}),
+      _savedGame(
+        solution: solution,
+        notes: {
+          0: {4, 5},
+        },
+      ),
     );
 
     controller.selectCell(0, 0);
@@ -150,143 +166,167 @@ void main() {
     controller.dispose();
   });
 
-  test('undo restores peer notes cleared by a confirmed-correct placement',
-      () async {
-    final solution = List.generate(9, (_) => List<int>.filled(9, 0));
-    solution[0] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  test(
+    'undo restores peer notes cleared by a confirmed-correct placement',
+    () async {
+      final solution = List.generate(9, (_) => List<int>.filled(9, 0));
+      solution[0] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
-    final controller = _buildController();
-    // Cell (0,1) is in the same row as (0,0) and has "1" as a candidate.
-    await controller.resumeGame(
-      _savedGame(solution: solution, notes: {1: {1, 2}}),
-    );
+      final controller = _buildController();
+      // Cell (0,1) is in the same row as (0,0) and has "1" as a candidate.
+      await controller.resumeGame(
+        _savedGame(
+          solution: solution,
+          notes: {
+            1: {1, 2},
+          },
+        ),
+      );
 
-    controller.selectCell(0, 0);
-    controller.enterNumber(1); // clears "1" from row/col/box peers' notes
+      controller.selectCell(0, 0);
+      controller.enterNumber(1); // clears "1" from row/col/box peers' notes
 
-    expect(controller.state.notes[1], {2});
+      expect(controller.state.notes[1], {2});
 
-    controller.undo();
+      controller.undo();
 
-    expect(controller.state.notes[1], {1, 2});
+      expect(controller.state.notes[1], {1, 2});
 
-    controller.dispose();
-  });
+      controller.dispose();
+    },
+  );
 
-  test('undo restores mistake-cell tracking from before the undone move',
-      () async {
-    final solution = List.generate(9, (_) => List<int>.filled(9, 0));
-    solution[0][0] = 5;
+  test(
+    'undo restores mistake-cell tracking from before the undone move',
+    () async {
+      final solution = List.generate(9, (_) => List<int>.filled(9, 0));
+      solution[0][0] = 5;
 
-    final controller = _buildController();
-    await controller.resumeGame(_savedGame(solution: solution));
+      final controller = _buildController();
+      await controller.resumeGame(_savedGame(solution: solution));
 
-    controller.selectCell(0, 0);
-    controller.enterNumber(3); // wrong answer
+      controller.selectCell(0, 0);
+      controller.enterNumber(3); // wrong answer
 
-    expect(controller.state.mistakeCells.contains(0), isTrue);
+      expect(controller.state.mistakeCells.contains(0), isTrue);
 
-    controller.undo();
+      controller.undo();
 
-    expect(controller.state.mistakeCells.contains(0), isFalse);
+      expect(controller.state.mistakeCells.contains(0), isFalse);
 
-    controller.dispose();
-  });
+      controller.dispose();
+    },
+  );
 
-  test('a failed background save during play does not throw unhandled',
-      () async {
-    final dao = _FakeGameHistoryDao();
-    final controller = GameController(
-      gameRepository: GameRepository(dao: dao, store: _ThrowingSettingsStore()),
-      statsRepository: StatsRepository(dao: dao),
-      soundService: _FakeSoundPlayer(),
-    );
+  test(
+    'a failed background save during play does not throw unhandled',
+    () async {
+      final dao = _FakeGameHistoryDao();
+      final controller = GameController(
+        gameRepository: GameRepository(
+          dao: dao,
+          store: _ThrowingSettingsStore(),
+        ),
+        statsRepository: StatsRepository(dao: dao),
+        soundService: _FakeSoundPlayer(),
+      );
 
-    // Two unsolved cells so this move doesn't complete the grid (which
-    // would route through _onGameOver's own try/catch instead of
-    // _persistGame()'s).
-    final solution = List.generate(9, (_) => List<int>.filled(9, 0));
-    solution[0][0] = 5;
-    solution[0][1] = 9;
-    await controller.resumeGame(_savedGame(solution: solution));
+      // Two unsolved cells so this move doesn't complete the grid (which
+      // would route through _onGameOver's own try/catch instead of
+      // _persistGame()'s).
+      final solution = List.generate(9, (_) => List<int>.filled(9, 0));
+      solution[0][0] = 5;
+      solution[0][1] = 9;
+      await controller.resumeGame(_savedGame(solution: solution));
 
-    controller.selectCell(0, 0);
-    controller.enterNumber(5); // triggers _persistGame(), which now fails
+      controller.selectCell(0, 0);
+      controller.enterNumber(5); // triggers _persistGame(), which now fails
 
-    // Give the rejected save future a chance to surface if it were ever
-    // left unhandled.
-    await Future<void>.delayed(Duration.zero);
+      // Give the rejected save future a chance to surface if it were ever
+      // left unhandled.
+      await Future<void>.delayed(Duration.zero);
 
-    controller.dispose();
-  });
+      controller.dispose();
+    },
+  );
 
-  test('losing the last life enters outOfLives, not lost, and does not save a record yet', () async {
-    final solution = List.generate(9, (_) => List<int>.filled(9, 0));
-    solution[0] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  test(
+    'losing the last life enters outOfLives, not lost, and does not save a record yet',
+    () async {
+      final solution = List.generate(9, (_) => List<int>.filled(9, 0));
+      solution[0] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
-    final dao = _FakeGameHistoryDao();
-    final controller = GameController(
-      gameRepository: GameRepository(dao: dao, store: _FakeSettingsStore()),
-      statsRepository: StatsRepository(dao: dao),
-      soundService: _FakeSoundPlayer(),
-      adProvider: _FakeAdProvider(),
-    );
-    final saved = _savedGame(solution: solution);
-    await controller.resumeGame(SavedGame(
-      currentGrid: saved.currentGrid,
-      puzzle: saved.puzzle,
-      solution: saved.solution,
-      difficulty: saved.difficulty,
-      elapsedSeconds: saved.elapsedSeconds,
-      livesLeft: 1,
-      hintsLeft: saved.hintsLeft,
-      notes: saved.notes,
-    ));
+      final dao = _FakeGameHistoryDao();
+      final controller = GameController(
+        gameRepository: GameRepository(dao: dao, store: _FakeSettingsStore()),
+        statsRepository: StatsRepository(dao: dao),
+        soundService: _FakeSoundPlayer(),
+        adProvider: _FakeAdProvider(),
+      );
+      final saved = _savedGame(solution: solution);
+      await controller.resumeGame(
+        SavedGame(
+          currentGrid: saved.currentGrid,
+          puzzle: saved.puzzle,
+          solution: saved.solution,
+          difficulty: saved.difficulty,
+          elapsedSeconds: saved.elapsedSeconds,
+          livesLeft: 1,
+          hintsLeft: saved.hintsLeft,
+          notes: saved.notes,
+        ),
+      );
 
-    controller.selectCell(0, 0);
-    controller.enterNumber(9); // wrong — solution[0][0] is 1
+      controller.selectCell(0, 0);
+      controller.enterNumber(9); // wrong — solution[0][0] is 1
 
-    expect(controller.state.phase, GamePhase.outOfLives);
-    expect(controller.state.livesLeft, 0);
-    expect(dao.records, isEmpty);
-  });
+      expect(controller.state.phase, GamePhase.outOfLives);
+      expect(controller.state.livesLeft, 0);
+      expect(dao.records, isEmpty);
+    },
+  );
 
-  test('requestRevive with a successful ad restores one life and resumes play', () async {
-    final solution = List.generate(9, (_) => List<int>.filled(9, 0));
-    solution[0] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  test(
+    'requestRevive with a successful ad restores one life and resumes play',
+    () async {
+      final solution = List.generate(9, (_) => List<int>.filled(9, 0));
+      solution[0] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
-    final ads = _FakeAdProvider()..nextShowResult = true;
-    final dao = _FakeGameHistoryDao();
-    final controller = GameController(
-      gameRepository: GameRepository(dao: dao, store: _FakeSettingsStore()),
-      statsRepository: StatsRepository(dao: dao),
-      soundService: _FakeSoundPlayer(),
-      adProvider: ads,
-    );
-    final saved = _savedGame(solution: solution);
-    await controller.resumeGame(SavedGame(
-      currentGrid: saved.currentGrid,
-      puzzle: saved.puzzle,
-      solution: saved.solution,
-      difficulty: saved.difficulty,
-      elapsedSeconds: saved.elapsedSeconds,
-      livesLeft: 1,
-      hintsLeft: saved.hintsLeft,
-      notes: saved.notes,
-    ));
+      final ads = _FakeAdProvider()..nextShowResult = true;
+      final dao = _FakeGameHistoryDao();
+      final controller = GameController(
+        gameRepository: GameRepository(dao: dao, store: _FakeSettingsStore()),
+        statsRepository: StatsRepository(dao: dao),
+        soundService: _FakeSoundPlayer(),
+        adProvider: ads,
+      );
+      final saved = _savedGame(solution: solution);
+      await controller.resumeGame(
+        SavedGame(
+          currentGrid: saved.currentGrid,
+          puzzle: saved.puzzle,
+          solution: saved.solution,
+          difficulty: saved.difficulty,
+          elapsedSeconds: saved.elapsedSeconds,
+          livesLeft: 1,
+          hintsLeft: saved.hintsLeft,
+          notes: saved.notes,
+        ),
+      );
 
-    controller.selectCell(0, 0);
-    controller.enterNumber(9); // wrong — drops to 0 lives, enters outOfLives
-    expect(controller.state.phase, GamePhase.outOfLives);
+      controller.selectCell(0, 0);
+      controller.enterNumber(9); // wrong — drops to 0 lives, enters outOfLives
+      expect(controller.state.phase, GamePhase.outOfLives);
 
-    final revived = await controller.requestRevive();
+      final revived = await controller.requestRevive();
 
-    expect(revived, isTrue);
-    expect(controller.state.phase, GamePhase.playing);
-    expect(controller.state.livesLeft, 1);
-    expect(ads.showCalls, 1);
-    expect(dao.records, isEmpty);
-  });
+      expect(revived, isTrue);
+      expect(controller.state.phase, GamePhase.playing);
+      expect(controller.state.livesLeft, 1);
+      expect(ads.showCalls, 1);
+      expect(dao.records, isEmpty);
+    },
+  );
 
   test('requestRevive with a failed/declined ad finalizes the loss', () async {
     final solution = List.generate(9, (_) => List<int>.filled(9, 0));
@@ -301,22 +341,26 @@ void main() {
       adProvider: ads,
     );
     final saved = _savedGame(solution: solution);
-    await controller.resumeGame(SavedGame(
-      currentGrid: saved.currentGrid,
-      puzzle: saved.puzzle,
-      solution: saved.solution,
-      difficulty: saved.difficulty,
-      elapsedSeconds: saved.elapsedSeconds,
-      livesLeft: 1,
-      hintsLeft: saved.hintsLeft,
-      notes: saved.notes,
-    ));
+    await controller.resumeGame(
+      SavedGame(
+        currentGrid: saved.currentGrid,
+        puzzle: saved.puzzle,
+        solution: saved.solution,
+        difficulty: saved.difficulty,
+        elapsedSeconds: saved.elapsedSeconds,
+        livesLeft: 1,
+        hintsLeft: saved.hintsLeft,
+        notes: saved.notes,
+      ),
+    );
 
     controller.selectCell(0, 0);
     controller.enterNumber(9); // drops to 0 lives, enters outOfLives
 
     final revived = await controller.requestRevive();
-    await Future<void>.delayed(Duration.zero); // let _onGameOver's awaits settle
+    await Future<void>.delayed(
+      Duration.zero,
+    ); // let _onGameOver's awaits settle
 
     expect(revived, isFalse);
     expect(controller.state.phase, GamePhase.lost);
@@ -337,16 +381,18 @@ void main() {
       adProvider: ads,
     );
     final saved = _savedGame(solution: solution);
-    await controller.resumeGame(SavedGame(
-      currentGrid: saved.currentGrid,
-      puzzle: saved.puzzle,
-      solution: saved.solution,
-      difficulty: saved.difficulty,
-      elapsedSeconds: saved.elapsedSeconds,
-      livesLeft: 1,
-      hintsLeft: saved.hintsLeft,
-      notes: saved.notes,
-    ));
+    await controller.resumeGame(
+      SavedGame(
+        currentGrid: saved.currentGrid,
+        puzzle: saved.puzzle,
+        solution: saved.solution,
+        difficulty: saved.difficulty,
+        elapsedSeconds: saved.elapsedSeconds,
+        livesLeft: 1,
+        hintsLeft: saved.hintsLeft,
+        notes: saved.notes,
+      ),
+    );
 
     controller.selectCell(0, 0);
     controller.enterNumber(9); // drops to 0 lives, enters outOfLives
@@ -359,18 +405,195 @@ void main() {
     expect(dao.records, hasLength(1));
   });
 
-  test('requestRevive and declineRevive are no-ops outside outOfLives', () async {
+  test('Zen: mistakes never cost lives or end the game', () async {
+    final solution = List.generate(9, (_) => List<int>.filled(9, 0));
+    solution[0] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+
     final controller = _buildController();
-    await controller.resumeGame(_savedGame(
-      solution: List.generate(9, (_) => List<int>.filled(9, 0)),
-    ));
+    final saved = _savedGame(solution: solution);
+    await controller.resumeGame(
+      SavedGame(
+        currentGrid: saved.currentGrid,
+        puzzle: saved.puzzle,
+        solution: saved.solution,
+        difficulty: saved.difficulty,
+        elapsedSeconds: 0,
+        livesLeft: 1,
+        hintsLeft: 3,
+        mode: GameMode.zen,
+      ),
+    );
 
-    final revived = await controller.requestRevive();
+    controller.selectCell(0, 0);
+    controller.enterNumber(9);
+    controller.enterNumber(8);
 
-    expect(revived, isFalse);
     expect(controller.state.phase, GamePhase.playing);
-
-    controller.declineRevive();
-    expect(controller.state.phase, GamePhase.playing);
+    expect(controller.state.livesLeft, 1);
+    expect(controller.state.isMistake(0, 0), isTrue);
+    controller.dispose();
   });
+
+  test(
+    'Time Attack: a mistake adds the penalty instead of costing a life',
+    () async {
+      final solution = List.generate(9, (_) => List<int>.filled(9, 0));
+      solution[0] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+      final controller = _buildController();
+      final saved = _savedGame(solution: solution);
+      await controller.resumeGame(
+        SavedGame(
+          currentGrid: saved.currentGrid,
+          puzzle: saved.puzzle,
+          solution: saved.solution,
+          difficulty: saved.difficulty,
+          elapsedSeconds: 100,
+          livesLeft: 1,
+          hintsLeft: 3,
+          mode: GameMode.timeAttack,
+        ),
+      );
+
+      controller.selectCell(0, 0);
+      controller.enterNumber(9);
+
+      expect(controller.state.phase, GamePhase.playing);
+      expect(controller.state.livesLeft, 1);
+      expect(
+        controller.state.elapsedSeconds,
+        100 + TimeAttackRules.mistakePenaltySeconds,
+      );
+      controller.dispose();
+    },
+  );
+
+  test('Time Attack: a mistake in the last seconds ends the run', () async {
+    final solution = List.generate(9, (_) => List<int>.filled(9, 0));
+    solution[0] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+    final controller = _buildController();
+    GameOutcome? outcome;
+    controller.onGameOver = (o) => outcome = o;
+    final saved = _savedGame(solution: solution);
+    await controller.resumeGame(
+      SavedGame(
+        currentGrid: saved.currentGrid,
+        puzzle: saved.puzzle,
+        solution: saved.solution,
+        difficulty: saved.difficulty,
+        elapsedSeconds: TimeAttackRules.durationSeconds - 5,
+        livesLeft: 1,
+        hintsLeft: 3,
+        mode: GameMode.timeAttack,
+      ),
+    );
+
+    controller.selectCell(0, 0);
+    controller.enterNumber(9);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    expect(controller.state.phase, GamePhase.lost);
+    expect(outcome?.mode, GameMode.timeAttack);
+  });
+
+  test(
+    'Daily win saves the day, reports the streak and announces unlocks once',
+    () async {
+      final todayKey = DailyChallenge.keyFor();
+      final yesterdayKey = DailyChallenge.keyFor(
+        DateTime.now().subtract(const Duration(days: 1)),
+      );
+      SharedPreferences.setMockInitialValues({
+        'daily_completed_dates': ['2000-01-01', '2000-01-02', yesterdayKey],
+      });
+
+      final solution = List.generate(9, (_) => List<int>.filled(9, 0));
+      solution[0] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+      final grid = List.generate(9, (r) => List<int>.from(solution[r]));
+      grid[0][8] = 0; // one move from solved
+
+      final dao = _FakeGameHistoryDao();
+      final controller = GameController(
+        gameRepository: GameRepository(dao: dao, store: _FakeSettingsStore()),
+        statsRepository: StatsRepository(dao: dao),
+        progressRepository: ProgressRepository(dao: dao),
+        soundService: _FakeSoundPlayer(),
+        adProvider: _FakeAdProvider(),
+      );
+      GameOutcome? outcome;
+      controller.onGameOver = (o) => outcome = o;
+
+      await controller.resumeGame(
+        SavedGame(
+          currentGrid: grid,
+          puzzle: List.generate(9, (_) => List<int>.filled(9, 0)),
+          solution: solution,
+          difficulty: Difficulty.hard,
+          elapsedSeconds: 300,
+          livesLeft: 3,
+          hintsLeft: 2,
+          mode: GameMode.daily,
+          dailyKey: todayKey,
+        ),
+      );
+      controller.selectCell(0, 8);
+      controller.enterNumber(9);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+
+      expect(outcome, isNotNull);
+      expect(outcome!.won, isTrue);
+      expect(outcome!.mode, GameMode.daily);
+      expect(outcome!.streak, 2); // yesterday + today
+      expect(dao.records.single.won, isTrue); // daily wins count in history
+      expect(
+        (await ProgressStore().getDailyCompleted()).contains(todayKey),
+        isTrue,
+      );
+      // A Hard win unlocks Inferno, announced exactly once.
+      expect(outcome!.unlocked.map((t) => t.id), contains('inferno'));
+      expect(await ProgressRepository(dao: dao).claimNewUnlocks(), isEmpty);
+    },
+  );
+
+  test('SavedGame keeps mode and daily date through JSON', () {
+    final saved = SavedGame(
+      currentGrid: List.generate(9, (_) => List<int>.filled(9, 0)),
+      puzzle: List.generate(9, (_) => List<int>.filled(9, 0)),
+      solution: List.generate(9, (_) => List<int>.filled(9, 0)),
+      difficulty: Difficulty.medium,
+      elapsedSeconds: 42,
+      livesLeft: 2,
+      hintsLeft: 1,
+      mode: GameMode.daily,
+      dailyKey: '2026-11-29',
+    );
+    final back = SavedGame.fromJsonString(saved.toJsonString());
+    expect(back.mode, GameMode.daily);
+    expect(back.dailyKey, '2026-11-29');
+
+    // Saves from before modes existed still load as Classic.
+    final legacy = saved.toJson()
+      ..remove('mode')
+      ..remove('dailyKey');
+    expect(SavedGame.fromJson(legacy).mode, GameMode.classic);
+  });
+
+  test(
+    'requestRevive and declineRevive are no-ops outside outOfLives',
+    () async {
+      final controller = _buildController();
+      await controller.resumeGame(
+        _savedGame(solution: List.generate(9, (_) => List<int>.filled(9, 0))),
+      );
+
+      final revived = await controller.requestRevive();
+
+      expect(revived, isFalse);
+      expect(controller.state.phase, GamePhase.playing);
+
+      controller.declineRevive();
+      expect(controller.state.phase, GamePhase.playing);
+    },
+  );
 }

@@ -9,7 +9,9 @@ const int kCelebrationStepMs = 48;
 
 /// How long each cell's celebration bounce + glow animation takes.
 const int kCelebrationDurationMs = 450;
-const Duration kCelebrationDuration = Duration(milliseconds: kCelebrationDurationMs);
+const Duration kCelebrationDuration = Duration(
+  milliseconds: kCelebrationDurationMs,
+);
 
 class SudokuCell extends StatefulWidget {
   final int value;
@@ -43,8 +45,7 @@ class SudokuCell extends StatefulWidget {
   State<SudokuCell> createState() => _SudokuCellState();
 }
 
-class _SudokuCellState extends State<SudokuCell>
-    with TickerProviderStateMixin {
+class _SudokuCellState extends State<SudokuCell> with TickerProviderStateMixin {
   // Selection pulse
   late final AnimationController _selectCtrl;
   late final Animation<double> _selectScale;
@@ -136,10 +137,10 @@ class _SudokuCellState extends State<SudokuCell>
     // Alpha values scaled up in light mode — primaryNeon is dark teal (#0095A8) on white,
     // so 9% is invisible. Dark mode uses bright cyan (#00F5FF) where even 9% pops.
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final selectedAlpha   = isDark ? 0.22 : 0.42;
-    final sameNumAlpha    = isDark ? 0.32 : 0.40;
-    final highlightAlpha  = isDark ? 0.03 : 0.18;
-    final mistakeAlpha    = isDark ? 0.20 : 0.18;
+    final selectedAlpha = isDark ? 0.22 : 0.42;
+    final sameNumAlpha = isDark ? 0.32 : 0.40;
+    final highlightAlpha = isDark ? 0.03 : 0.18;
+    final mistakeAlpha = isDark ? 0.20 : 0.18;
 
     // Background priority: mistake > selected > sameNumber > highlight > given > default
     final Color bg;
@@ -189,8 +190,9 @@ class _SudokuCellState extends State<SudokuCell>
           boxShadow: widget.isSelected
               ? [
                   BoxShadow(
-                    color: colors.primaryNeon
-                        .withValues(alpha: isDark ? 0.45 : 0.35),
+                    color: colors.primaryNeon.withValues(
+                      alpha: isDark ? 0.45 : 0.35,
+                    ),
                     blurRadius: 8,
                     spreadRadius: 0,
                   ),
@@ -200,29 +202,29 @@ class _SudokuCellState extends State<SudokuCell>
         child: Center(
           child: widget.value != 0
               ? Text(
-                  '${widget.value}',
-                  key: ValueKey(widget.value),
-                  style: TextStyle(
-                    color: textColor,
-                    fontSize: textSize,
-                    fontWeight: textWeight,
-                  ),
-                )
-                  .animate()
-                  .scale(
-                    begin: const Offset(0.6, 0.6),
-                    end: const Offset(1.0, 1.0),
-                    duration: 120.ms,
-                    curve: Curves.easeOut,
-                  )
-                  .fadeIn(duration: 80.ms)
-              : widget.notes.isNotEmpty
-                  ? _NotesGrid(
-                      notes: widget.notes,
-                      colors: colors,
-                      highlightedNote: widget.highlightedNote,
+                      '${widget.value}',
+                      key: ValueKey(widget.value),
+                      style: TextStyle(
+                        color: textColor,
+                        fontSize: textSize,
+                        fontWeight: textWeight,
+                      ),
                     )
-                  : null,
+                    .animate()
+                    .scale(
+                      begin: const Offset(0.6, 0.6),
+                      end: const Offset(1.0, 1.0),
+                      duration: 120.ms,
+                      curve: Curves.easeOut,
+                    )
+                    .fadeIn(duration: 80.ms)
+              : widget.notes.isNotEmpty
+              ? _NotesGrid(
+                  notes: widget.notes,
+                  colors: colors,
+                  highlightedNote: widget.highlightedNote,
+                )
+              : null,
         ),
       ),
     );
@@ -230,7 +232,8 @@ class _SudokuCellState extends State<SudokuCell>
     return AnimatedBuilder(
       animation: Listenable.merge([_highlightCtrl, _selectCtrl, _celebCtrl]),
       builder: (context, child) {
-        final scale = _selectScale.value *
+        final scale =
+            _selectScale.value *
             (_celebCtrl.isAnimating ? _celebScale.value : 1.0);
         final celebGlow = _celebGlow.value;
         final hlFlash = _highlightFlash.value;
@@ -246,11 +249,14 @@ class _SudokuCellState extends State<SudokuCell>
                   child: IgnorePointer(
                     child: Container(
                       decoration: BoxDecoration(
-                        color: colors.primaryNeon.withValues(alpha: hlFlash * 0.28),
+                        color: colors.primaryNeon.withValues(
+                          alpha: hlFlash * 0.28,
+                        ),
                         boxShadow: [
                           BoxShadow(
-                            color: colors.primaryNeon
-                                .withValues(alpha: hlFlash * 0.40),
+                            color: colors.primaryNeon.withValues(
+                              alpha: hlFlash * 0.40,
+                            ),
                             blurRadius: 10 * hlFlash,
                             spreadRadius: 0,
                           ),
@@ -265,12 +271,14 @@ class _SudokuCellState extends State<SudokuCell>
                   child: IgnorePointer(
                     child: Container(
                       decoration: BoxDecoration(
-                        color: colors.secondaryNeon
-                            .withValues(alpha: celebGlow * 0.38),
+                        color: colors.secondaryNeon.withValues(
+                          alpha: celebGlow * 0.38,
+                        ),
                         boxShadow: [
                           BoxShadow(
-                            color: colors.secondaryNeon
-                                .withValues(alpha: celebGlow * 0.55),
+                            color: colors.secondaryNeon.withValues(
+                              alpha: celebGlow * 0.55,
+                            ),
                             blurRadius: 12 * celebGlow,
                             spreadRadius: 1,
                           ),

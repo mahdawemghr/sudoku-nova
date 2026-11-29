@@ -11,10 +11,10 @@ import 'package:sudoku/features/game/widgets/game_hud.dart';
 
 class _FakeController extends GameController {
   _FakeController(GameState initial)
-      : super(
-          gameRepository: GameRepository(),
-          statsRepository: StatsRepository(),
-        ) {
+    : super(
+        gameRepository: GameRepository(),
+        statsRepository: StatsRepository(),
+      ) {
     state = initial;
   }
 }
@@ -45,8 +45,9 @@ Widget _buildHud({required double width, double textScale = 1.0}) {
 }
 
 void main() {
-  testWidgets('easy mode HUD does not overflow on a 320px-wide screen',
-      (tester) async {
+  testWidgets('easy mode HUD does not overflow on a 320px-wide screen', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(320, 700);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);

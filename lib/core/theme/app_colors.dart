@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+/// Daily-streak flame color (same in light and dark themes).
+const Color kStreakOrange = Color(0xFFFF9F1C);
+
 class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
   const AppColorsExtension({
     required this.background,

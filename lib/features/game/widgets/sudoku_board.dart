@@ -17,7 +17,8 @@ const int _winSweepMaxStep = 16;
 /// navigates to the result page. Derived from SudokuCell's shared pacing
 /// constants so the two stay in sync automatically.
 const Duration kWinCelebrationDelay = Duration(
-  milliseconds: _winSweepMaxStep * kCelebrationStepMs + kCelebrationDurationMs + 200,
+  milliseconds:
+      _winSweepMaxStep * kCelebrationStepMs + kCelebrationDurationMs + 200,
 );
 
 class SudokuBoard extends ConsumerStatefulWidget {

@@ -99,18 +99,13 @@ class NeonIconButton extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding:
-            const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.10),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-              color: color.withValues(alpha: 0.5), width: 1.5),
+          border: Border.all(color: color.withValues(alpha: 0.5), width: 1.5),
           boxShadow: [
-            BoxShadow(
-              color: color.withValues(alpha: 0.15),
-              blurRadius: 12,
-            ),
+            BoxShadow(color: color.withValues(alpha: 0.15), blurRadius: 12),
           ],
         ),
         child: Row(
@@ -154,9 +149,7 @@ class NeonSectionHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
-        Expanded(
-          child: Container(height: 1, color: colors.border),
-        ),
+        Expanded(child: Container(height: 1, color: colors.border)),
       ],
     );
   }

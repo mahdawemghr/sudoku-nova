@@ -8,7 +8,9 @@ import 'package:sudoku/data/models/game_record.dart';
 import 'package:sudoku/data/repositories/game_repository.dart';
 import 'package:sudoku/features/history/widgets/history_tile.dart';
 
-final historyProvider = FutureProvider.autoDispose<List<GameRecord>>((ref) async {
+final historyProvider = FutureProvider.autoDispose<List<GameRecord>>((
+  ref,
+) async {
   return GameRepository().getHistory();
 });
 
@@ -65,35 +67,35 @@ class HistoryScreen extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    Icons.history_rounded,
-                    color: colors.textDisabled,
-                    size: 56,
-                  )
+                        Icons.history_rounded,
+                        color: colors.textDisabled,
+                        size: 56,
+                      )
                       .animate()
                       .fadeIn(duration: 400.ms)
-                      .scale(begin: const Offset(0.7, 0.7), end: const Offset(1, 1), duration: 400.ms, curve: Curves.easeOut),
+                      .scale(
+                        begin: const Offset(0.7, 0.7),
+                        end: const Offset(1, 1),
+                        duration: 400.ms,
+                        curve: Curves.easeOut,
+                      ),
                   const SizedBox(height: 16),
                   Text(
-                    'No games yet.',
-                    style: TextStyle(
-                      color: colors.textSecondary,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  )
+                        'No games yet.',
+                        style: TextStyle(
+                          color: colors.textSecondary,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      )
                       .animate(delay: 100.ms)
                       .fadeIn(duration: 300.ms)
                       .slideY(begin: 0.2, end: 0, duration: 300.ms),
                   const SizedBox(height: 6),
                   Text(
                     'Start playing to see your history here.',
-                    style: TextStyle(
-                      color: colors.textDisabled,
-                      fontSize: 14,
-                    ),
-                  )
-                      .animate(delay: 180.ms)
-                      .fadeIn(duration: 300.ms),
+                    style: TextStyle(color: colors.textDisabled, fontSize: 14),
+                  ).animate(delay: 180.ms).fadeIn(duration: 300.ms),
                 ],
               ),
             );

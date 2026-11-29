@@ -26,7 +26,10 @@ class BestScoresPanel extends StatelessWidget {
         children: [
           for (var i = 0; i < difficulties.length; i++) ...[
             if (i > 0) Divider(height: 1, thickness: 1, color: colors.divider),
-            _ScoreRow(difficulty: difficulties[i], time: bestTimes[difficulties[i]]),
+            _ScoreRow(
+              difficulty: difficulties[i],
+              time: bestTimes[difficulties[i]],
+            ),
           ],
         ],
       ),

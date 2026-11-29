@@ -5,12 +5,7 @@ class SudokuValidator {
   ///
   /// Does NOT check whether the cell is already occupied — the caller
   /// is responsible for that if needed.
-  static bool isValidMove(
-    List<List<int>> grid,
-    int row,
-    int col,
-    int num,
-  ) {
+  static bool isValidMove(List<List<int>> grid, int row, int col, int num) {
     // Row check
     for (int c = 0; c < 9; c++) {
       if (c != col && grid[row][c] == num) return false;

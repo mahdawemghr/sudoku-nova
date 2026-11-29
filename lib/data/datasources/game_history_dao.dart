@@ -8,7 +8,7 @@ class GameHistoryDao {
   final DatabaseHelper _helper;
 
   GameHistoryDao({DatabaseHelper? helper})
-      : _helper = helper ?? DatabaseHelper.instance;
+    : _helper = helper ?? DatabaseHelper.instance;
 
   Future<int> insert(GameRecord record) async {
     final db = await _helper.database;
@@ -17,10 +17,7 @@ class GameHistoryDao {
 
   Future<List<GameRecord>> getAll() async {
     final db = await _helper.database;
-    final rows = await db.query(
-      _table,
-      orderBy: 'completed_at DESC',
-    );
+    final rows = await db.query(_table, orderBy: 'completed_at DESC');
     return rows.map(GameRecord.fromMap).toList();
   }
 
@@ -34,6 +31,23 @@ class GameHistoryDao {
     );
     if (result.isEmpty) return null;
     return result.first['best'] as int?;
+  }
+
+  /// Number of won games, optionally only for the given [difficulties].
+  Future<int> countWins({List<Difficulty>? difficulties}) async {
+    final db = await _helper.database;
+    var where = 'won = 1';
+    final args = <Object>[];
+    if (difficulties != null && difficulties.isNotEmpty) {
+      where +=
+          ' AND difficulty IN (${List.filled(difficulties.length, '?').join(',')})';
+      args.addAll(difficulties.map((d) => d.label));
+    }
+    final result = await db.rawQuery(
+      'SELECT COUNT(*) AS n FROM $_table WHERE $where',
+      args,
+    );
+    return (result.first['n'] as int?) ?? 0;
   }
 
   Future<void> deleteAll() async {

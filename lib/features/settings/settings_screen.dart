@@ -5,14 +5,19 @@ import 'package:go_router/go_router.dart';
 import 'package:sudoku/core/services/sound_service.dart';
 import 'package:sudoku/core/theme/app_colors.dart';
 import 'package:sudoku/data/datasources/settings_store.dart';
+import 'package:sudoku/features/settings/widgets/board_theme_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-final _privacyPolicyUri = Uri.parse('https://mahdi-haji.dev/sudoku-privacy.html');
+final _privacyPolicyUri = Uri.parse(
+  'https://mahdi-haji.dev/sudoku-privacy.html',
+);
 
 Future<void> _openPrivacyPolicy(BuildContext context) async {
   SoundService().playTap();
-  final opened =
-      await launchUrl(_privacyPolicyUri, mode: LaunchMode.externalApplication);
+  final opened = await launchUrl(
+    _privacyPolicyUri,
+    mode: LaunchMode.externalApplication,
+  );
   if (!opened && context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Could not open the privacy policy.')),
@@ -32,8 +37,8 @@ class SoundSettingNotifier extends StateNotifier<bool> {
   final SettingsStore _store;
 
   SoundSettingNotifier({SettingsStore? store})
-      : _store = store ?? SettingsStore(),
-        super(true) {
+    : _store = store ?? SettingsStore(),
+      super(true) {
     _load();
   }
 
@@ -51,8 +56,7 @@ class SoundSettingNotifier extends StateNotifier<bool> {
 // Theme mode
 // ---------------------------------------------------------------------------
 
-final themeModeProvider =
-    StateNotifierProvider<ThemeModeNotifier, ThemeMode>(
+final themeModeProvider = StateNotifierProvider<ThemeModeNotifier, ThemeMode>(
   (ref) => ThemeModeNotifier(),
 );
 
@@ -60,8 +64,8 @@ class ThemeModeNotifier extends StateNotifier<ThemeMode> {
   final SettingsStore _store;
 
   ThemeModeNotifier({SettingsStore? store})
-      : _store = store ?? SettingsStore(),
-        super(ThemeMode.system) {
+    : _store = store ?? SettingsStore(),
+      super(ThemeMode.system) {
     _load();
   }
 
@@ -111,7 +115,8 @@ class SettingsScreen extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
     final colors = context.appColors;
 
-    final isDark = themeMode == ThemeMode.dark ||
+    final isDark =
+        themeMode == ThemeMode.dark ||
         (themeMode == ThemeMode.system &&
             MediaQuery.platformBrightnessOf(context) == Brightness.dark);
 
@@ -146,69 +151,128 @@ class SettingsScreen extends ConsumerWidget {
           _SectionLabel(label: 'APPEARANCE')
               .animate(delay: 60.ms)
               .fadeIn(duration: 300.ms)
-              .slideY(begin: 0.15, end: 0, duration: 300.ms, curve: Curves.easeOut),
+              .slideY(
+                begin: 0.15,
+                end: 0,
+                duration: 300.ms,
+                curve: Curves.easeOut,
+              ),
           const SizedBox(height: 8),
           _ThemeToggleTile(isDark: isDark, themeMode: themeMode)
               .animate(delay: 110.ms)
               .fadeIn(duration: 300.ms)
-              .slideY(begin: 0.15, end: 0, duration: 300.ms, curve: Curves.easeOut),
+              .slideY(
+                begin: 0.15,
+                end: 0,
+                duration: 300.ms,
+                curve: Curves.easeOut,
+              ),
+          const SizedBox(height: 24),
+          _SectionLabel(label: 'BOARD THEME')
+              .animate(delay: 140.ms)
+              .fadeIn(duration: 300.ms)
+              .slideY(
+                begin: 0.15,
+                end: 0,
+                duration: 300.ms,
+                curve: Curves.easeOut,
+              ),
+          const SizedBox(height: 8),
+          const BoardThemePicker()
+              .animate(delay: 160.ms)
+              .fadeIn(duration: 300.ms)
+              .slideY(
+                begin: 0.15,
+                end: 0,
+                duration: 300.ms,
+                curve: Curves.easeOut,
+              ),
           const SizedBox(height: 24),
           _SectionLabel(label: 'AUDIO')
               .animate(delay: 170.ms)
               .fadeIn(duration: 300.ms)
-              .slideY(begin: 0.15, end: 0, duration: 300.ms, curve: Curves.easeOut),
+              .slideY(
+                begin: 0.15,
+                end: 0,
+                duration: 300.ms,
+                curve: Curves.easeOut,
+              ),
           const SizedBox(height: 8),
           _SettingsTile(
-            icon: soundEnabled
-                ? Icons.volume_up_rounded
-                : Icons.volume_off_rounded,
-            label: 'Sound Effects',
-            subtitle: soundEnabled ? 'On' : 'Off',
-            trailing: Switch(
-              value: soundEnabled,
-              onChanged: (_) =>
-                  ref.read(soundEnabledProvider.notifier).toggle(),
-              activeThumbColor: colors.primaryNeon,
-              activeTrackColor:
-                  colors.primaryNeon.withValues(alpha: 0.3),
-              inactiveThumbColor: colors.textDisabled,
-              inactiveTrackColor: colors.border,
-            ),
-          )
+                icon: soundEnabled
+                    ? Icons.volume_up_rounded
+                    : Icons.volume_off_rounded,
+                label: 'Sound Effects',
+                subtitle: soundEnabled ? 'On' : 'Off',
+                trailing: Switch(
+                  value: soundEnabled,
+                  onChanged: (_) =>
+                      ref.read(soundEnabledProvider.notifier).toggle(),
+                  activeThumbColor: colors.primaryNeon,
+                  activeTrackColor: colors.primaryNeon.withValues(alpha: 0.3),
+                  inactiveThumbColor: colors.textDisabled,
+                  inactiveTrackColor: colors.border,
+                ),
+              )
               .animate(delay: 220.ms)
               .fadeIn(duration: 300.ms)
-              .slideY(begin: 0.15, end: 0, duration: 300.ms, curve: Curves.easeOut),
+              .slideY(
+                begin: 0.15,
+                end: 0,
+                duration: 300.ms,
+                curve: Curves.easeOut,
+              ),
           const SizedBox(height: 24),
           _SectionLabel(label: 'ABOUT')
               .animate(delay: 280.ms)
               .fadeIn(duration: 300.ms)
-              .slideY(begin: 0.15, end: 0, duration: 300.ms, curve: Curves.easeOut),
+              .slideY(
+                begin: 0.15,
+                end: 0,
+                duration: 300.ms,
+                curve: Curves.easeOut,
+              ),
           const SizedBox(height: 8),
           _SettingsTile(
-            icon: Icons.info_outline_rounded,
-            label: 'Version',
-            subtitle: '1.0.2',
-          )
+                icon: Icons.info_outline_rounded,
+                label: 'Version',
+                subtitle: '1.0.2',
+              )
               .animate(delay: 330.ms)
               .fadeIn(duration: 300.ms)
-              .slideY(begin: 0.15, end: 0, duration: 300.ms, curve: Curves.easeOut),
+              .slideY(
+                begin: 0.15,
+                end: 0,
+                duration: 300.ms,
+                curve: Curves.easeOut,
+              ),
           _SettingsTile(
-            icon: Icons.grid_on_rounded,
-            label: 'Sudoku Nova',
-            subtitle: 'A neon-styled puzzle game',
-          )
+                icon: Icons.grid_on_rounded,
+                label: 'Sudoku Nova',
+                subtitle: 'A neon-styled puzzle game',
+              )
               .animate(delay: 380.ms)
               .fadeIn(duration: 300.ms)
-              .slideY(begin: 0.15, end: 0, duration: 300.ms, curve: Curves.easeOut),
+              .slideY(
+                begin: 0.15,
+                end: 0,
+                duration: 300.ms,
+                curve: Curves.easeOut,
+              ),
           _SettingsTile(
-            icon: Icons.privacy_tip_outlined,
-            label: 'Privacy Policy',
-            subtitle: 'How ads and your data are handled',
-            onTap: () => _openPrivacyPolicy(context),
-          )
+                icon: Icons.privacy_tip_outlined,
+                label: 'Privacy Policy',
+                subtitle: 'How ads and your data are handled',
+                onTap: () => _openPrivacyPolicy(context),
+              )
               .animate(delay: 430.ms)
               .fadeIn(duration: 300.ms)
-              .slideY(begin: 0.15, end: 0, duration: 300.ms, curve: Curves.easeOut),
+              .slideY(
+                begin: 0.15,
+                end: 0,
+                duration: 300.ms,
+                curve: Curves.easeOut,
+              ),
         ],
       ),
     );
@@ -236,7 +300,10 @@ class _ThemeToggleTile extends ConsumerWidget {
       decoration: BoxDecoration(
         color: colors.surfaceVariant,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: colors.border.withValues(alpha: 0.8), width: 1),
+        border: Border.all(
+          color: colors.border.withValues(alpha: 0.8),
+          width: 1,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -251,9 +318,7 @@ class _ThemeToggleTile extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
-                  isDark
-                      ? Icons.dark_mode_rounded
-                      : Icons.light_mode_rounded,
+                  isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
                   color: colors.accentPurple,
                   size: 20,
                 ),
@@ -276,8 +341,8 @@ class _ThemeToggleTile extends ConsumerWidget {
                       themeMode == ThemeMode.system
                           ? 'Follow system'
                           : themeMode == ThemeMode.dark
-                              ? 'Dark'
-                              : 'Light',
+                          ? 'Dark'
+                          : 'Light',
                       style: TextStyle(
                         color: colors.textSecondary,
                         fontSize: 12,
@@ -376,8 +441,7 @@ class _ThemeSegment extends StatelessWidget {
                 style: TextStyle(
                   color: color,
                   fontSize: 11,
-                  fontWeight:
-                      selected ? FontWeight.w700 : FontWeight.w500,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 ),
               ),
             ],
@@ -447,7 +511,10 @@ class _SettingsTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surfaceVariant,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: colors.border.withValues(alpha: 0.8), width: 1),
+        border: Border.all(
+          color: colors.border.withValues(alpha: 0.8),
+          width: 1,
+        ),
       ),
       child: Row(
         children: [
@@ -476,10 +543,7 @@ class _SettingsTile extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: TextStyle(
-                    color: colors.textSecondary,
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: colors.textSecondary, fontSize: 12),
                 ),
               ],
             ),
@@ -487,8 +551,11 @@ class _SettingsTile extends StatelessWidget {
           if (trailing case final Widget t)
             t
           else if (onTap != null)
-            Icon(Icons.open_in_new_rounded,
-                color: colors.textDisabled, size: 18),
+            Icon(
+              Icons.open_in_new_rounded,
+              color: colors.textDisabled,
+              size: 18,
+            ),
         ],
       ),
     );

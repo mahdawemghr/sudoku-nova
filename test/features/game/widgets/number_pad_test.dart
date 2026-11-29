@@ -11,10 +11,10 @@ import 'package:sudoku/features/game/widgets/number_pad.dart';
 
 class _FakeController extends GameController {
   _FakeController()
-      : super(
-          gameRepository: GameRepository(),
-          statsRepository: StatsRepository(),
-        ) {
+    : super(
+        gameRepository: GameRepository(),
+        statsRepository: StatsRepository(),
+      ) {
     state = GameState.initial().copyWith(phase: GamePhase.playing);
   }
 

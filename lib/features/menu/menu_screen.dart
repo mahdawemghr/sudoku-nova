@@ -2,7 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sudoku/core/providers/progress_providers.dart';
+import 'package:sudoku/core/services/daily_challenge.dart';
 import 'package:sudoku/core/services/sound_service.dart';
+import 'package:sudoku/data/models/game_mode.dart';
+import 'package:sudoku/features/menu/widgets/daily_card.dart';
+import 'package:sudoku/features/menu/widgets/mode_tile.dart';
 import 'package:sudoku/core/theme/app_colors.dart';
 import 'package:sudoku/data/models/difficulty.dart';
 import 'package:sudoku/data/models/saved_game.dart';
@@ -29,6 +34,7 @@ class MenuScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final bestTimesAsync = ref.watch(bestTimesProvider);
     final saved = ref.watch(savedGameProvider).valueOrNull;
+    final progress = ref.watch(progressProvider).valueOrNull;
     final colors = context.appColors;
     final animate = !MediaQuery.disableAnimationsOf(context);
 
@@ -83,8 +89,60 @@ class MenuScreen extends ConsumerWidget {
                       )
                     else
                       const SizedBox(height: 8),
-                    const SizedBox(height: 20),
-                    enter(const _SectionLabel('BEST TIMES'), 2),
+                    const SizedBox(height: 8),
+                    enter(
+                      DailyCard(
+                        streak: progress?.currentStreak ?? 0,
+                        doneToday: progress?.dailyDoneToday ?? false,
+                        // Resume today's daily if it's the paused game,
+                        // instead of restarting it from scratch.
+                        onTap: () => context.go(
+                          saved?.mode == GameMode.daily &&
+                                  saved?.dailyKey == DailyChallenge.keyFor()
+                              ? '/game?resume=true'
+                              : '/game?mode=daily',
+                        ),
+                      ),
+                      2,
+                    ),
+                    const SizedBox(height: 28),
+                    enter(const _SectionLabel('MORE WAYS TO PLAY'), 3),
+                    const SizedBox(height: 12),
+                    enter(
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              child: ModeTile(
+                                icon: Icons.bolt_rounded,
+                                title: 'Time Attack',
+                                subtitle: (progress?.timeAttackBest ?? 0) > 0
+                                    ? 'Record: ${progress!.timeAttackBest} solved'
+                                    : '10 minutes, max puzzles',
+                                color: kStreakOrange,
+                                onTap: () =>
+                                    context.go('/game?mode=timeAttack'),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: ModeTile(
+                                icon: Icons.spa_rounded,
+                                title: 'Zen',
+                                subtitle: 'No timer, no lives',
+                                color: colors.secondaryNeon,
+                                onTap: () =>
+                                    context.push('/difficulty?mode=zen'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      4,
+                    ),
+                    const SizedBox(height: 28),
+                    enter(const _SectionLabel('BEST TIMES'), 5),
                     const SizedBox(height: 12),
                     enter(
                       bestTimesAsync.when(
@@ -95,7 +153,7 @@ class MenuScreen extends ConsumerWidget {
                         ),
                         data: (times) => BestScoresPanel(bestTimes: times),
                       ),
-                      3,
+                      6,
                     ),
                     const Spacer(),
                     const SizedBox(height: 24),
@@ -119,7 +177,7 @@ class MenuScreen extends ConsumerWidget {
                           ),
                         ],
                       ),
-                      4,
+                      7,
                     ),
                   ],
                 ),
@@ -164,7 +222,7 @@ class _Header extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         Text(
-          'Four difficulties. Plays offline.',
+          'Daily puzzles, four modes, plays offline.',
           style: TextStyle(color: colors.textSecondary, fontSize: 14),
         ),
       ],

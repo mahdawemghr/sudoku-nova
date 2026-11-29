@@ -4,10 +4,14 @@ import 'package:go_router/go_router.dart';
 import 'package:sudoku/core/services/sound_service.dart';
 import 'package:sudoku/core/theme/app_colors.dart';
 import 'package:sudoku/data/models/difficulty.dart';
+import 'package:sudoku/data/models/game_mode.dart';
 import 'package:sudoku/shared/difficulty_style.dart';
 
 class DifficultyScreen extends StatelessWidget {
-  const DifficultyScreen({super.key});
+  /// Classic by default; Zen reuses this screen to pick its difficulty.
+  final GameMode mode;
+
+  const DifficultyScreen({super.key, this.mode = GameMode.classic});
 
   static const _subtitles = {
     Difficulty.easy: 'Great for beginners',
@@ -43,7 +47,9 @@ class DifficultyScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
           children: [
             Text(
-              'Choose your\nchallenge',
+              mode == GameMode.zen
+                  ? 'Zen mode:\npick a pace'
+                  : 'Choose your\nchallenge',
               style: TextStyle(
                 color: colors.textPrimary,
                 fontSize: 34,
@@ -56,7 +62,11 @@ class DifficultyScreen extends StatelessWidget {
             for (final (i, d) in Difficulty.values.indexed) ...[
               if (i > 0) const SizedBox(height: 12),
               _entrance(
-                _DifficultyCard(difficulty: d, subtitle: _subtitles[d]!),
+                _DifficultyCard(
+                  difficulty: d,
+                  subtitle: _subtitles[d]!,
+                  mode: mode,
+                ),
                 i,
                 animate,
               ),
@@ -79,8 +89,13 @@ class DifficultyScreen extends StatelessWidget {
 class _DifficultyCard extends StatefulWidget {
   final Difficulty difficulty;
   final String subtitle;
+  final GameMode mode;
 
-  const _DifficultyCard({required this.difficulty, required this.subtitle});
+  const _DifficultyCard({
+    required this.difficulty,
+    required this.subtitle,
+    required this.mode,
+  });
 
   @override
   State<_DifficultyCard> createState() => _DifficultyCardState();
@@ -94,6 +109,7 @@ class _DifficultyCardState extends State<_DifficultyCard> {
     final colors = context.appColors;
     final d = widget.difficulty;
     final color = d.color(colors);
+    final zen = widget.mode == GameMode.zen;
 
     return Semantics(
       button: true,
@@ -105,7 +121,11 @@ class _DifficultyCardState extends State<_DifficultyCard> {
         onTapUp: (_) {
           setState(() => _pressed = false);
           SoundService().playTap();
-          context.go('/game?difficulty=${d.label}');
+          context.go(
+            zen
+                ? '/game?difficulty=${d.label}&mode=zen'
+                : '/game?difficulty=${d.label}',
+          );
         },
         onTapCancel: () => setState(() => _pressed = false),
         child: AnimatedScale(
@@ -149,13 +169,13 @@ class _DifficultyCardState extends State<_DifficultyCard> {
                         children: [
                           _Stat(
                             icon: Icons.favorite_rounded,
-                            value: '${d.maxLives}',
+                            value: zen ? '∞' : '${d.maxLives}',
                             color: colors.textSecondary,
                           ),
                           const SizedBox(width: 16),
                           _Stat(
                             icon: Icons.lightbulb_rounded,
-                            value: '${d.maxHints}',
+                            value: zen ? '∞' : '${d.maxHints}',
                             color: colors.textSecondary,
                           ),
                         ],
@@ -163,11 +183,7 @@ class _DifficultyCardState extends State<_DifficultyCard> {
                     ],
                   ),
                 ),
-                Icon(
-                  Icons.arrow_forward_rounded,
-                  color: color,
-                  size: 24,
-                ),
+                Icon(Icons.arrow_forward_rounded, color: color, size: 24),
               ],
             ),
           ),

@@ -12,29 +12,33 @@ class SudokuGenerator {
   // ---------------------------------------------------------------------------
 
   /// Generates a complete, valid, randomly shuffled 9×9 Sudoku solution.
-  static List<List<int>> generateSolution() {
+  static List<List<int>> generateSolution([Random? rng]) {
     final grid = List.generate(9, (_) => List.filled(9, 0));
-    _fillGrid(grid);
+    _fillGrid(grid, rng ?? _rng);
     return grid;
   }
 
   /// Generates a puzzle map with 'puzzle' and 'solution' keys.
   ///
-  /// [difficulty] must be one of: 'easy', 'medium', 'hard', 'impossible'.
+  /// Pass a [seed] to get the same puzzle every time (used by the daily
+  /// challenge so every player gets the same board on the same day).
   static Map<String, List<List<int>>> generatePuzzle(
-    EngineGivenDifficulty difficulty,
-  ) {
-    return _buildPuzzle(difficulty);
+    EngineGivenDifficulty difficulty, {
+    int? seed,
+  }) {
+    return _buildPuzzle(difficulty, seed == null ? _rng : Random(seed));
   }
 
   /// Isolate-compatible entry point for use with `compute()` in Flutter.
   ///
-  /// [difficultyName] must be one of: 'easy', 'medium', 'hard', 'impossible'.
-  static Map<String, List<List<int>>> generatePuzzleIsolate(
-    String difficultyName,
-  ) {
-    final difficulty = _parseDifficulty(difficultyName);
-    return _buildPuzzle(difficulty);
+  /// [request] is a difficulty name ('easy', 'medium', 'hard', 'impossible'),
+  /// optionally followed by `:<seed>` for a reproducible puzzle,
+  /// e.g. `'medium:20261129'`.
+  static Map<String, List<List<int>>> generatePuzzleIsolate(String request) {
+    final parts = request.split(':');
+    final difficulty = _parseDifficulty(parts.first);
+    final seed = parts.length > 1 ? int.parse(parts[1]) : null;
+    return generatePuzzle(difficulty, seed: seed);
   }
 
   // ---------------------------------------------------------------------------
@@ -43,14 +47,12 @@ class SudokuGenerator {
 
   static Map<String, List<List<int>>> _buildPuzzle(
     EngineGivenDifficulty difficulty,
+    Random rng,
   ) {
-    final solution = generateSolution();
+    final solution = generateSolution(rng);
 
     // Deep-copy solution into a mutable puzzle grid.
-    final puzzle = List.generate(
-      9,
-      (r) => List<int>.from(solution[r]),
-    );
+    final puzzle = List.generate(9, (r) => List<int>.from(solution[r]));
 
     final targetRemovals = DifficultyRater.targetRemovalCount(difficulty);
     final solver = SudokuSolver();
@@ -59,7 +61,7 @@ class SudokuGenerator {
     final positions = [
       for (int r = 0; r < 9; r++)
         for (int c = 0; c < 9; c++) (r, c),
-    ]..shuffle(_rng);
+    ]..shuffle(rng);
 
     int removed = 0;
     for (final (r, c) in positions) {
@@ -83,16 +85,16 @@ class SudokuGenerator {
 
   /// Fills [grid] with a valid, random Sudoku solution using backtracking.
   /// Tries digits 1–9 in a shuffled order for randomness.
-  static bool _fillGrid(List<List<int>> grid) {
+  static bool _fillGrid(List<List<int>> grid, Random rng) {
     for (int r = 0; r < 9; r++) {
       for (int c = 0; c < 9; c++) {
         if (grid[r][c] == 0) {
-          final nums = _shuffled1to9();
+          final nums = _shuffled1to9(rng);
           final solver = SudokuSolver();
           for (final n in nums) {
             if (solver.isValidPlacement(grid, r, c, n)) {
               grid[r][c] = n;
-              if (_fillGrid(grid)) return true;
+              if (_fillGrid(grid, rng)) return true;
               grid[r][c] = 0;
             }
           }
@@ -103,9 +105,9 @@ class SudokuGenerator {
     return true;
   }
 
-  static List<int> _shuffled1to9() {
+  static List<int> _shuffled1to9(Random rng) {
     final list = List.generate(9, (i) => i + 1);
-    list.shuffle(_rng);
+    list.shuffle(rng);
     return list;
   }
 

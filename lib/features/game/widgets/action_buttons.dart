@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sudoku/core/theme/app_colors.dart';
+import 'package:sudoku/data/models/game_mode.dart';
 import 'package:sudoku/features/game/controller/game_controller.dart';
 
 class ActionButtons extends ConsumerWidget {
@@ -35,7 +36,9 @@ class ActionButtons extends ConsumerWidget {
           ),
           _ActionButton(
             icon: Icons.lightbulb_rounded,
-            label: 'Hint (${gameState.hintsLeft})',
+            label: gameState.mode == GameMode.zen
+                ? 'Hint'
+                : 'Hint (${gameState.hintsLeft})',
             onTap: canHint ? () => controller.hint() : null,
             color: canHint ? colors.accentPurple : colors.textDisabled,
           ),
@@ -105,16 +108,16 @@ class _ActionButtonState extends State<_ActionButton> {
                   color: widget.isActive
                       ? widget.color.withValues(alpha: 0.20)
                       : _pressed
-                          ? widget.color.withValues(alpha: 0.14)
-                          : colors.surfaceVariant,
+                      ? widget.color.withValues(alpha: 0.14)
+                      : colors.surfaceVariant,
                   borderRadius: BorderRadius.circular(15),
                   border: Border.all(
                     color: widget.color.withValues(
                       alpha: widget.isActive
                           ? 0.85
                           : _pressed
-                              ? 0.80
-                              : 0.40,
+                          ? 0.80
+                          : 0.40,
                     ),
                     width: widget.isActive || _pressed ? 1.5 : 1.0,
                   ),
@@ -126,13 +129,13 @@ class _ActionButtonState extends State<_ActionButton> {
                           ),
                         ]
                       : _pressed
-                          ? [
-                              BoxShadow(
-                                color: widget.color.withValues(alpha: 0.18),
-                                blurRadius: 8,
-                              ),
-                            ]
-                          : null,
+                      ? [
+                          BoxShadow(
+                            color: widget.color.withValues(alpha: 0.18),
+                            blurRadius: 8,
+                          ),
+                        ]
+                      : null,
                 ),
                 child: Icon(widget.icon, color: widget.color, size: 24),
               ),
@@ -143,8 +146,7 @@ class _ActionButtonState extends State<_ActionButton> {
               style: TextStyle(
                 color: widget.color,
                 fontSize: 11,
-                fontWeight:
-                    widget.isActive ? FontWeight.w700 : FontWeight.w500,
+                fontWeight: widget.isActive ? FontWeight.w700 : FontWeight.w500,
               ),
             ),
           ],

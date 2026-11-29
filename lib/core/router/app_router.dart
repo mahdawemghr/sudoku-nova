@@ -1,4 +1,6 @@
 import 'package:go_router/go_router.dart';
+import 'package:sudoku/core/theme/board_themes.dart';
+import 'package:sudoku/data/models/game_mode.dart';
 
 import '../../features/difficulty/difficulty_screen.dart';
 import '../../features/game/game_screen.dart';
@@ -27,14 +29,20 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: AppRoutes.difficulty,
-      builder: (context, state) => const DifficultyScreen(),
+      // ?mode=zen picks a difficulty for a Zen game instead of Classic.
+      builder: (context, state) => DifficultyScreen(
+        mode: GameMode.fromString(state.uri.queryParameters['mode']),
+      ),
     ),
     GoRoute(
       path: AppRoutes.game,
       builder: (context, state) {
-        final difficulty = state.uri.queryParameters['difficulty'];
-        final resume = state.uri.queryParameters['resume'] == 'true';
-        return GameScreen(difficulty: difficulty, resume: resume);
+        final params = state.uri.queryParameters;
+        return GameScreen(
+          difficulty: params['difficulty'],
+          resume: params['resume'] == 'true',
+          mode: GameMode.fromString(params['mode']),
+        );
       },
     ),
     GoRoute(
@@ -58,6 +66,14 @@ final GoRouter appRouter = GoRouter(
           duration: duration,
           difficulty: difficulty,
           isNewBest: isNewBest,
+          mode: GameMode.fromString(params['mode']),
+          solved: int.tryParse(params['solved'] ?? '') ?? 0,
+          streak: int.tryParse(params['streak'] ?? '') ?? 0,
+          unlocked: (params['unlocked'] ?? '')
+              .split(',')
+              .where((id) => id.isNotEmpty)
+              .map(BoardThemes.byId)
+              .toList(),
         );
       },
     ),
