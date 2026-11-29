@@ -662,8 +662,16 @@ class GameController extends StateNotifier<GameState> {
       _ => difficulty.maxHints,
     };
     final hintsUsed = (startingHints - state.hintsLeft).clamp(0, startingHints);
+    // The board as it ended, for the History detail page.
+    final puzzle = state.puzzle;
+    final solution = state.solution;
+    final finalGrid = [for (final row in state.currentGrid) List<int>.from(row)];
 
-    Future<GameOutcome> outcome({bool isNewBest = false, int streak = 0}) async {
+    Future<GameOutcome> outcome({
+      bool isNewBest = false,
+      int streak = 0,
+      int? recordId,
+    }) async {
       final progress = await _recordProgress(
         mode: mode,
         difficulty: difficulty,
@@ -674,6 +682,13 @@ class GameController extends StateNotifier<GameState> {
         solved: solved,
         streak: streak,
       );
+      if (recordId != null && progress != null) {
+        try {
+          await _gameRepository.setRecordXp(recordId, progress.award.total);
+        } catch (e) {
+          debugPrint('[GameController] setRecordXp failed: $e');
+        }
+      }
       return GameOutcome(
         won: won,
         duration: duration,
@@ -714,6 +729,7 @@ class GameController extends StateNotifier<GameState> {
     }
 
     // Save BEFORE navigating so the record persists before autoDispose fires.
+    int? recordId;
     try {
       final record = GameRecord(
         difficulty: difficulty,
@@ -721,9 +737,14 @@ class GameController extends StateNotifier<GameState> {
         won: won,
         mistakes: totalMistakes,
         completedAt: DateTime.now(),
+        mode: mode,
+        hintsUsed: hintsUsed,
+        puzzle: puzzle,
+        solution: solution,
+        finalGrid: finalGrid,
       );
       await _gameRepository.clearCurrentGame();
-      await _gameRepository.saveRecord(record);
+      recordId = await _gameRepository.saveRecord(record);
       debugPrint(
         '[GameController] game saved — difficulty:${difficulty.label} won:$won duration:${duration}s',
       );
@@ -743,7 +764,9 @@ class GameController extends StateNotifier<GameState> {
       }
     }
 
-    onGameOver?.call(await outcome(isNewBest: isNewBest, streak: streak));
+    onGameOver?.call(
+      await outcome(isNewBest: isNewBest, streak: streak, recordId: recordId),
+    );
   }
 
   /// XP and counters. Never throws: progression must not block the result.

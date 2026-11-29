@@ -11,9 +11,12 @@ class GameRepository {
     : _dao = dao ?? GameHistoryDao(),
       _store = store ?? SettingsStore();
 
-  Future<void> saveRecord(GameRecord record) async {
-    await _dao.insert(record);
-  }
+  /// Saves [record] and returns its id.
+  Future<int> saveRecord(GameRecord record) => _dao.insert(record);
+
+  Future<GameRecord?> getRecord(int id) => _dao.getById(id);
+
+  Future<void> setRecordXp(int id, int xp) => _dao.updateXp(id, xp);
 
   Future<List<GameRecord>> getHistory() async {
     return _dao.getAll();

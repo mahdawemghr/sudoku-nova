@@ -113,6 +113,16 @@ class _FakeGameHistoryDao extends GameHistoryDao {
 
   @override
   Future<int> countGames() async => records.length;
+
+  /// XP filled in after saving, by record id (ids are 1-based positions).
+  final Map<int, int> xpById = {};
+
+  @override
+  Future<void> updateXp(int id, int xp) async => xpById[id] = xp;
+
+  @override
+  Future<GameRecord?> getById(int id) async =>
+      id >= 1 && id <= records.length ? records[id - 1] : null;
 }
 
 GameController _buildController({_FakeAdProvider? adProvider}) {
@@ -585,6 +595,14 @@ void main() {
         await ProgressRepository(dao: dao).claimNewAchievements(),
         isEmpty,
       );
+
+      // History keeps the game's details and final board for the detail page.
+      final saved = dao.records.single;
+      expect(saved.mode, GameMode.daily);
+      expect(saved.hintsUsed, 0);
+      expect(saved.hasBoard, isTrue);
+      expect(saved.finalGrid![0], solution[0]);
+      expect(dao.xpById[1], 281);
     },
   );
 

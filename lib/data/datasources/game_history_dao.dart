@@ -54,6 +54,18 @@ class GameHistoryDao {
     return (result.first['n'] as int?) ?? 0;
   }
 
+  Future<GameRecord?> getById(int id) async {
+    final db = await _helper.database;
+    final rows = await db.query(_table, where: 'id = ?', whereArgs: [id]);
+    return rows.isEmpty ? null : GameRecord.fromMap(rows.first);
+  }
+
+  /// Fills in the XP for a saved game (known only after progression runs).
+  Future<void> updateXp(int id, int xp) async {
+    final db = await _helper.database;
+    await db.update(_table, {'xp': xp}, where: 'id = ?', whereArgs: [id]);
+  }
+
   /// Number of finished games, won or lost.
   Future<int> countGames() async {
     final db = await _helper.database;

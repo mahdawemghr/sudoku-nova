@@ -108,7 +108,16 @@ class HistoryScreen extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             itemCount: sorted.length,
             itemBuilder: (context, index) {
-              return HistoryTile(record: sorted[index])
+              final record = sorted[index];
+              return HistoryTile(
+                    record: record,
+                    onTap: record.id == null
+                        ? null
+                        : () {
+                            SoundService().playTap();
+                            context.push('/history/game?id=${record.id}');
+                          },
+                  )
                   .animate(delay: (index * 50).ms)
                   .fadeIn(duration: 280.ms)
                   .slideX(

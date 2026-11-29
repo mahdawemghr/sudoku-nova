@@ -7,6 +7,7 @@ import 'package:sudoku/data/models/game_mode.dart';
 import '../../features/achievements/achievements_screen.dart';
 import '../../features/difficulty/difficulty_screen.dart';
 import '../../features/game/game_screen.dart';
+import '../../features/history/game_detail_screen.dart';
 import '../../features/history/history_screen.dart';
 import '../../features/menu/menu_screen.dart';
 import '../../features/result/result_screen.dart';
@@ -22,6 +23,7 @@ class AppRoutes {
   static const String result = '/result';
   static const String settings = '/settings';
   static const String achievements = '/achievements';
+  static const String gameDetail = '/history/game';
 }
 
 final GoRouter appRouter = GoRouter(
@@ -52,6 +54,12 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.history,
       builder: (context, state) => const HistoryScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.gameDetail,
+      builder: (context, state) => GameDetailScreen(
+        id: int.tryParse(state.uri.queryParameters['id'] ?? '') ?? -1,
+      ),
     ),
     GoRoute(
       path: AppRoutes.achievements,
