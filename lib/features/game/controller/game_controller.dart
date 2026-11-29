@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sudoku/core/progression/achievements.dart';
 import 'package:sudoku/core/services/daily_challenge.dart';
 import 'package:sudoku/core/theme/board_themes.dart';
 import 'package:sudoku/data/models/difficulty.dart';
@@ -55,6 +56,12 @@ class GameOutcome {
   /// Board themes unlocked by this game.
   final List<BoardTheme> unlocked;
 
+  /// XP earned and any rank-up; null if progression couldn't be saved.
+  final ProgressUpdate? xp;
+
+  /// Achievement levels reached by this game.
+  final List<EarnedBadge> badges;
+
   const GameOutcome({
     required this.won,
     required this.duration,
@@ -64,6 +71,8 @@ class GameOutcome {
     this.solved = 0,
     this.streak = 0,
     this.unlocked = const [],
+    this.xp,
+    this.badges = const [],
   });
 }
 
@@ -647,6 +656,37 @@ class GameController extends StateNotifier<GameState> {
     final mode = state.mode;
     final dailyKey = state.dailyKey;
     final solved = state.solvedCount;
+    final startingHints = switch (mode) {
+      GameMode.zen => kZenHints,
+      GameMode.timeAttack => TimeAttackRules.hints,
+      _ => difficulty.maxHints,
+    };
+    final hintsUsed = (startingHints - state.hintsLeft).clamp(0, startingHints);
+
+    Future<GameOutcome> outcome({bool isNewBest = false, int streak = 0}) async {
+      final progress = await _recordProgress(
+        mode: mode,
+        difficulty: difficulty,
+        won: won,
+        duration: duration,
+        mistakes: totalMistakes,
+        hintsUsed: hintsUsed,
+        solved: solved,
+        streak: streak,
+      );
+      return GameOutcome(
+        won: won,
+        duration: duration,
+        isNewBest: isNewBest,
+        mode: mode,
+        difficulty: difficulty,
+        solved: solved,
+        streak: streak,
+        unlocked: await _claimUnlocks(),
+        xp: progress,
+        badges: await _claimAchievements(),
+      );
+    }
 
     if (!mode.recordsHistory) {
       // Zen and Time Attack never touch history or best times.
@@ -659,17 +699,7 @@ class GameController extends StateNotifier<GameState> {
       } catch (e) {
         debugPrint('[GameController] progress update failed: $e');
       }
-      onGameOver?.call(
-        GameOutcome(
-          won: won,
-          duration: duration,
-          isNewBest: isNewBest,
-          mode: mode,
-          difficulty: difficulty,
-          solved: solved,
-          unlocked: await _claimUnlocks(),
-        ),
-      );
+      onGameOver?.call(await outcome(isNewBest: isNewBest));
       return;
     }
 
@@ -713,17 +743,44 @@ class GameController extends StateNotifier<GameState> {
       }
     }
 
-    onGameOver?.call(
-      GameOutcome(
-        won: won,
-        duration: duration,
-        isNewBest: isNewBest,
+    onGameOver?.call(await outcome(isNewBest: isNewBest, streak: streak));
+  }
+
+  /// XP and counters. Never throws: progression must not block the result.
+  Future<ProgressUpdate?> _recordProgress({
+    required GameMode mode,
+    required Difficulty difficulty,
+    required bool won,
+    required int duration,
+    required int mistakes,
+    required int hintsUsed,
+    required int solved,
+    required int streak,
+  }) async {
+    try {
+      return await _progressRepository.recordGame(
         mode: mode,
         difficulty: difficulty,
+        won: won,
+        durationSeconds: duration,
+        mistakes: mistakes,
+        hintsUsed: hintsUsed,
+        solved: solved,
         streak: streak,
-        unlocked: await _claimUnlocks(),
-      ),
-    );
+      );
+    } catch (e) {
+      debugPrint('[GameController] recordGame failed: $e');
+      return null;
+    }
+  }
+
+  Future<List<EarnedBadge>> _claimAchievements() async {
+    try {
+      return await _progressRepository.claimNewAchievements();
+    } catch (e) {
+      debugPrint('[GameController] claimNewAchievements failed: $e');
+      return const [];
+    }
   }
 
   Future<List<BoardTheme>> _claimUnlocks() async {

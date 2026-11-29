@@ -33,10 +33,14 @@ class GameHistoryDao {
     return result.first['best'] as int?;
   }
 
-  /// Number of won games, optionally only for the given [difficulties].
-  Future<int> countWins({List<Difficulty>? difficulties}) async {
+  /// Number of won games, optionally only for the given [difficulties]
+  /// and/or only those finished without a mistake.
+  Future<int> countWins({
+    List<Difficulty>? difficulties,
+    bool flawlessOnly = false,
+  }) async {
     final db = await _helper.database;
-    var where = 'won = 1';
+    var where = flawlessOnly ? 'won = 1 AND mistakes = 0' : 'won = 1';
     final args = <Object>[];
     if (difficulties != null && difficulties.isNotEmpty) {
       where +=
@@ -47,6 +51,13 @@ class GameHistoryDao {
       'SELECT COUNT(*) AS n FROM $_table WHERE $where',
       args,
     );
+    return (result.first['n'] as int?) ?? 0;
+  }
+
+  /// Number of finished games, won or lost.
+  Future<int> countGames() async {
+    final db = await _helper.database;
+    final result = await db.rawQuery('SELECT COUNT(*) AS n FROM $_table');
     return (result.first['n'] as int?) ?? 0;
   }
 

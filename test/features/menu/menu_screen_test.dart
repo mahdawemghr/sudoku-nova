@@ -24,6 +24,8 @@ Widget _buildMenu() {
         (ref) async => PlayerProgress(
           dailyCompleted: {DailyChallenge.keyFor()},
           timeAttackBest: 4,
+          wins: 12,
+          xp: 950,
         ),
       ),
     ],
@@ -53,6 +55,8 @@ void main() {
       expect(find.text('DAILY CHALLENGE'), findsOneWidget);
       expect(find.text('Time Attack'), findsOneWidget);
       expect(find.text('Record: 4 solved'), findsOneWidget);
+      expect(find.text('Solver'), findsOneWidget); // 950 XP rank
+      expect(find.text('950 XP'), findsOneWidget);
     });
   }
 }

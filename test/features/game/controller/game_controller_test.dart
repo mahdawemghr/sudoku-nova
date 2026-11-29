@@ -102,10 +102,17 @@ class _FakeGameHistoryDao extends GameHistoryDao {
   Future<void> deleteAll() async => records.clear();
 
   @override
-  Future<int> countWins({List<Difficulty>? difficulties}) async => records
+  Future<int> countWins({
+    List<Difficulty>? difficulties,
+    bool flawlessOnly = false,
+  }) async => records
       .where((r) => r.won)
+      .where((r) => !flawlessOnly || r.mistakes == 0)
       .where((r) => difficulties == null || difficulties.contains(r.difficulty))
       .length;
+
+  @override
+  Future<int> countGames() async => records.length;
 }
 
 GameController _buildController({_FakeAdProvider? adProvider}) {
@@ -553,6 +560,31 @@ void main() {
       // A Hard win unlocks Inferno, announced exactly once.
       expect(outcome!.unlocked.map((t) => t.id), contains('inferno'));
       expect(await ProgressRepository(dao: dao).claimNewUnlocks(), isEmpty);
+
+      // XP: Hard win 110 + flawless 55 + no hints 28 + speedy 28
+      //     + daily 50 + 2-day streak 10.
+      expect(outcome!.xp, isNotNull);
+      expect(outcome!.xp!.award.total, 281);
+      expect(outcome!.xp!.totalXp, 281);
+      expect(outcome!.xp!.rankUp, isNull); // still under Apprentice (300)
+
+      // Badges: first win, flawless, no hints, hard win, first daily…
+      final ids = outcome!.badges.map((b) => b.achievement.id);
+      expect(
+        ids,
+        containsAll([
+          'solver',
+          'flawless',
+          'pure_logic',
+          'hard_hitter',
+          'daily',
+        ]),
+      );
+      // …each announced exactly once.
+      expect(
+        await ProgressRepository(dao: dao).claimNewAchievements(),
+        isEmpty,
+      );
     },
   );
 

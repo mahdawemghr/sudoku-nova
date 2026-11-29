@@ -70,6 +70,19 @@ class _GameScreenState extends ConsumerState<GameScreen>
             if (outcome.streak > 0) 'streak': '${outcome.streak}',
             if (outcome.unlocked.isNotEmpty)
               'unlocked': outcome.unlocked.map((t) => t.id).join(','),
+            if (outcome.xp != null) ...{
+              'xpTotal': '${outcome.xp!.totalXp}',
+              // "label~amount|label~amount"
+              'xpLines': outcome.xp!.award.lines
+                  .map((l) => '${l.$1}~${l.$2}')
+                  .join('|'),
+              if (outcome.xp!.rankUp != null)
+                'rankUp': '${outcome.xp!.rankUp!.index}',
+            },
+            if (outcome.badges.isNotEmpty)
+              'badges': outcome.badges
+                  .map((b) => '${b.achievement.id}:${b.level}')
+                  .join(','),
           };
           context.go(Uri(path: '/result', queryParameters: query).toString());
         }

@@ -8,6 +8,8 @@ import 'package:sudoku/core/services/sound_service.dart';
 import 'package:sudoku/data/models/game_mode.dart';
 import 'package:sudoku/features/menu/widgets/daily_card.dart';
 import 'package:sudoku/features/menu/widgets/mode_tile.dart';
+import 'package:sudoku/features/menu/widgets/rank_strip.dart';
+import 'package:sudoku/data/models/player_progress.dart';
 import 'package:sudoku/core/theme/app_colors.dart';
 import 'package:sudoku/data/models/difficulty.dart';
 import 'package:sudoku/data/models/saved_game.dart';
@@ -60,7 +62,15 @@ class MenuScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     enter(const _Header(), 0),
-                    const SizedBox(height: 32),
+                    const SizedBox(height: 18),
+                    enter(
+                      RankStrip(
+                        progress: progress ?? const PlayerProgress(),
+                        onTap: () => context.push('/achievements'),
+                      ),
+                      0,
+                    ),
+                    const SizedBox(height: 18),
                     enter(
                       HeroCard(
                         resumeDifficulty: saved?.difficulty,

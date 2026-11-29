@@ -1,7 +1,10 @@
 import 'package:go_router/go_router.dart';
+import 'package:sudoku/core/progression/achievements.dart';
+import 'package:sudoku/core/progression/ranks.dart';
 import 'package:sudoku/core/theme/board_themes.dart';
 import 'package:sudoku/data/models/game_mode.dart';
 
+import '../../features/achievements/achievements_screen.dart';
 import '../../features/difficulty/difficulty_screen.dart';
 import '../../features/game/game_screen.dart';
 import '../../features/history/history_screen.dart';
@@ -18,6 +21,7 @@ class AppRoutes {
   static const String history = '/history';
   static const String result = '/result';
   static const String settings = '/settings';
+  static const String achievements = '/achievements';
 }
 
 final GoRouter appRouter = GoRouter(
@@ -50,6 +54,10 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) => const HistoryScreen(),
     ),
     GoRoute(
+      path: AppRoutes.achievements,
+      builder: (context, state) => const AchievementsScreen(),
+    ),
+    GoRoute(
       path: AppRoutes.settings,
       builder: (context, state) => const SettingsScreen(),
     ),
@@ -74,6 +82,24 @@ final GoRouter appRouter = GoRouter(
               .where((id) => id.isNotEmpty)
               .map(BoardThemes.byId)
               .toList(),
+          xpTotal: int.tryParse(params['xpTotal'] ?? ''),
+          xpLines: [
+            for (final part in (params['xpLines'] ?? '').split('|'))
+              if (part.contains('~'))
+                (
+                  part.substring(0, part.lastIndexOf('~')),
+                  int.tryParse(part.substring(part.lastIndexOf('~') + 1)) ?? 0,
+                ),
+          ],
+          rankUp: switch (int.tryParse(params['rankUp'] ?? '')) {
+            final i? when i >= 0 && i < Ranks.all.length => Ranks.all[i],
+            _ => null,
+          },
+          badges: [
+            for (final part in (params['badges'] ?? '').split(','))
+              if (Achievements.byId(part.split(':').first) case final a?)
+                EarnedBadge(a, int.tryParse(part.split(':').last) ?? 1),
+          ],
         );
       },
     ),
