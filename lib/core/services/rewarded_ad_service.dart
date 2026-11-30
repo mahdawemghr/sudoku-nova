@@ -44,7 +44,8 @@ class RewardedAdService implements RewardedAdProvider {
     _loading = true;
     RewardedAd.load(
       adUnitId: AdConstants.reviveRewardedAdUnitId,
-      request: const AdRequest(),
+      // iOS: non-personalized ads only (no ATT prompt, App Privacy says no tracking).
+      request: AdRequest(nonPersonalizedAds: Platform.isIOS),
       rewardedAdLoadCallback: RewardedAdLoadCallback(
         onAdLoaded: (ad) {
           _ad = ad;
