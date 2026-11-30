@@ -245,7 +245,7 @@ class SettingsScreen extends ConsumerWidget {
               _SettingsTile(
                     icon: Icons.info_outline_rounded,
                     label: 'Version',
-                    subtitle: '1.0.2',
+                    subtitle: '1.0.3',
                   )
                   .animate(delay: 330.ms)
                   .fadeIn(duration: 300.ms)
