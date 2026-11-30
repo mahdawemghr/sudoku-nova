@@ -1,0 +1,100 @@
+# Codemagic CI/CD for Sudoku Nova
+# Builds are started MANUALLY from the Codemagic dashboard (no auto triggers).
+#
+# Before the first build, set these in Codemagic (see docs/CODEMAGIC_SETUP.md):
+#   1. Team integration "App Store Connect" API key  -> already exists: "Vault ASC key"
+#      (shared with Vault)
+#   2. Android keystore upload (Team settings > Code signing identities > Android keystores)
+#      -> reference name: sudoku_upload_keystore
+#   3. Replace APP_STORE_APPLE_ID below with the numeric Apple ID of the
+#      "Sudoku Nova: Neon Puzzle" app (App Store Connect > App Information).
+
+workflows:
+  # ---------------------------------------------------------------- iOS
+  ios-app-store:
+    name: iOS - App Store (TestFlight)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: Vault ASC key
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.mahdawe.sudokunova
+      vars:
+        APP_STORE_APPLE_ID: 6840132689 # Sudoku Nova: Neon Puzzle
+    scripts:
+      - name: Get packages
+        script: flutter pub get
+      - name: Analyze
+        script: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Unit tests
+        script: flutter test
+      - name: Apply signing profiles to Xcode project
+        script: xcode-project use-profiles
+      - name: Build IPA
+        script: |
+          # Each upload to Apple needs a new build number:
+          # take the latest TestFlight build number and add 1 (falls back to pubspec's 5).
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo 4)
+          BUILD_NUMBER=$((LATEST + 1))
+          echo "Using build number $BUILD_NUMBER"
+          flutter build ipa --release \
+            --build-number=$BUILD_NUMBER \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+      - $HOME/Library/Developer/Xcode/DerivedData/**/Build/**/*.dSYM
+    publishing:
+      email:
+        recipients:
+          - mahdemghr2003@gmail.com
+        notify:
+          success: true
+          failure: true
+      app_store_connect:
+        auth: integration
+        # Uploads to TestFlight only. You submit for review yourself in App Store Connect.
+        submit_to_testflight: true
+        submit_to_app_store: false
+
+  # ------------------------------------------------------------ Android
+  android-play-bundle:
+    name: Android - Play bundle (.aab)
+    max_build_duration: 45
+    instance_type: linux_x2
+    environment:
+      flutter: stable
+      java: 17
+      android_signing:
+        - sudoku_upload_keystore
+    scripts:
+      - name: Create android/key.properties from Codemagic keystore
+        script: |
+          cat > "$CM_BUILD_DIR/android/key.properties" <<EOF
+          storePassword=$CM_KEYSTORE_PASSWORD
+          keyPassword=$CM_KEY_PASSWORD
+          keyAlias=$CM_KEY_ALIAS
+          storeFile=$CM_KEYSTORE_PATH
+          EOF
+      - name: Get packages
+        script: flutter pub get
+      - name: Unit tests
+        script: flutter test
+      - name: Build app bundle
+        script: flutter build appbundle --release
+    artifacts:
+      - build/app/outputs/bundle/release/*.aab
+      - build/app/outputs/mapping/release/mapping.txt
+    publishing:
+      # You download the .aab from the build page and upload it to Play Console yourself.
+      email:
+        recipients:
+          - mahdemghr2003@gmail.com
+        notify:
+          success: true
+          failure: true

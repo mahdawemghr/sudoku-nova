@@ -2,7 +2,7 @@ name: sudoku
 description: "Sudoku Nova — a neon-styled local Sudoku puzzle game."
 publish_to: "none"
 
-version: 1.0.3+4
+version: 1.0.4+5
 
 environment:
   sdk: ^3.11.5
@@ -37,6 +37,9 @@ flutter_launcher_icons:
   android: true
   ios: true
   image_path: "assets/icon/app_icon.png"
+  # iOS rejects icons with transparency: use the flat App Store icon for iOS.
+  image_path_ios: "store/icons/app_store_icon_1024.png"
+  remove_alpha_ios: true
   min_sdk_android: 21
   adaptive_icon_background: "#0D1117"
   adaptive_icon_foreground: "assets/icon/app_icon.png"
