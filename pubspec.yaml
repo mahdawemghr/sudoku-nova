@@ -2,7 +2,7 @@ name: sudoku
 description: "Sudoku Nova — a neon-styled local Sudoku puzzle game."
 publish_to: "none"
 
-version: 1.0.4+5
+version: 1.0.5+6
 
 environment:
   sdk: ^3.11.5
